@@ -1,0 +1,9 @@
+[package]
+name = "trustube-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+trustube-core = { path = "../core" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+anyhow = "1"

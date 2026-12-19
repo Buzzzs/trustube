@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <title>TrusTube</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0b;
+      --surface: #141416;
+      --surface-2: #1c1c1f;
+      --surface-hover: #26262b;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #f5f5f7;
+      --muted: #8e8e93;
+      --accent-r: 255;
+      --accent-g: 45;
+      --accent-b: 85;
+      --accent: rgb(var(--accent-r), var(--accent-g), var(--accent-b));
+      --accent-soft: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.16);
+      --player-h: 76px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --backdrop-tint: rgba(10, 10, 11, 0.62);
+      --lyric-dim: rgba(255, 255, 255, 0.3);
+      --lyric-active: #ffffff;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --surface-2: #ececef;
+      --surface-hover: #e2e2e7;
+      --border: rgba(0, 0, 0, 0.07);
+      --text: #111113;
+      --muted: #6e6e73;
+      --backdrop-tint: rgba(245, 245, 247, 0.72);
+      --lyric-dim: rgba(17, 17, 19, 0.3);
+      --lyric-active: #111113;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; }
+    html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 224px 1fr;
+      grid-template-rows: 60px 1fr 0px;
+      grid-template-areas:
+        "sidebar topbar"
+        "sidebar main"
+        "player player";
+      height: 100vh;
+      transition: grid-template-rows 0.32s var(--ease);
+    }
+    .shell.has-player {
+      grid-template-rows: 60px 1fr var(--player-h);
+    }
+
+    .sidebar {
+      grid-area: sidebar; background: var(--bg); border-right: 1px solid var(--border);
+      padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; z-index: 52;
+    }
+    .brand-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 12px 18px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      overflow: hidden; border: 1px solid var(--border); background: var(--surface-2);
+      display: grid; place-items: center;
+    }
+    .brand-dot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 8px;
+      color: var(--muted); background: transparent; border: 0; font-size: 14px; font-weight: 500;
+      cursor: pointer; text-align: left; transition: background 0.18s var(--ease), color 0.18s var(--ease);
+    }
+    .nav-item svg { flex-shrink: 0; opacity: 0.85; }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+    .nav-item.active svg { color: var(--accent); opacity: 1; }
+
+    .divider { height: 1px; background: var(--border); margin: 12px 8px; }
+    .new-pl-btn {
+      margin: 2px 4px 10px; padding: 8px 12px; border-radius: 8px; border: 0;
+      background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500;
+      cursor: pointer; text-align: left; transition: background 0.18s var(--ease), transform 0.12s var(--ease);
+    }
+    .new-pl-btn:hover { background: var(--surface-hover); }
+    .new-pl-btn:active { transform: scale(0.98); }
+    .pl-item { padding: 7px 12px; border-radius: 8px; cursor: pointer; transition: background 0.16s var(--ease); }
+    .pl-item:hover { background: var(--surface-2); }
+    .pl-name { font-size: 13px; font-weight: 500; }
+    .pl-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .topbar { grid-area: topbar; display: flex; align-items: center; padding: 10px 26px; background: var(--bg); z-index: 52; }
+    .search-wrap { position: relative; width: 100%; max-width: 480px; }
+    .search-box {
+      display: flex; align-items: center; gap: 8px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 0 12px;
+      transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+    }
+    .search-box:focus-within { border-color: var(--accent); background: var(--surface); }
+    .search-box input {
+      flex: 1; background: transparent; border: 0; color: var(--text);
+      font-size: 13.5px; outline: none; padding: 9px 0;
+    }
+    .search-box input::placeholder { color: var(--muted); }
+    .suggest-menu {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 70;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      opacity: 0; transform: translateY(-6px) scale(0.98); pointer-events: none;
+      transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+    }
+    .suggest-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .suggest-item {
+      padding: 8px 12px; font-size: 13px; color: var(--text); cursor: pointer;
+      display: flex; align-items: center; gap: 11px; transition: background 0.14s var(--ease);
+    }
+    .suggest-item:hover { background: var(--surface-2); }
+    .sug-thumb { width: 34px; height: 34px; border-radius: 5px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+
+    .main { grid-area: main; overflow-y: auto; padding: 14px 28px 40px; background: var(--bg); }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter { animation: fadeSlide 0.28s var(--ease) both; }
+
+    .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 16px; gap: 12px; flex-wrap: wrap; }
+    .sec-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub-head { font-size: 17px; font-weight: 600; margin: 26px 0 14px; color: var(--text); }
+    .head-actions { display: flex; align-items: center; gap: 8px; }
+
+    .pill-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      padding: 7px 14px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.18s var(--ease), transform 0.12s var(--ease);
+    }
+    .pill-btn:hover { background: var(--surface-hover); }
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pill-btn.primary:hover { filter: brightness(1.08); }
+
+    .slide-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); display: grid; place-items: center;
+      cursor: pointer; font-size: 14px; font-weight: 700; transition: background 0.16s var(--ease);
+    }
+    .slide-btn:hover { background: var(--surface-hover); }
+
+    .moods { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .mood {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.18s var(--ease);
+    }
+    .mood:hover { background: var(--surface-hover); color: var(--text); }
+    .mood.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .mix-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; }
+    .mix-carousel {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-auto-columns: minmax(290px, 340px);
+      gap: 8px 16px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding-bottom: 8px;
+    }
+    .mix-carousel .track-row { scroll-snap-align: start; }
+
+    .track-row {
+      display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 9px;
+      cursor: pointer; transition: background 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .track-row:hover { background: var(--surface-2); }
+    .track-row:active { transform: scale(0.99); }
+    .track-row.playing { background: var(--accent-soft); }
+    .track-row.playing .title { color: var(--accent); }
+    .thumb {
+      width: 46px; height: 46px; border-radius: 6px; background: var(--surface-2);
+      flex-shrink: 0; overflow: hidden; display: grid; place-items: center; font-size: 16px; color: var(--muted);
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .meta { min-width: 0; flex: 1; }
+    .title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .artist-link { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+    .artist-link:hover { color: var(--accent); }
+    .dur { font-size: 12px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .more-btn {
+      background: transparent; border: 0; color: var(--muted);
+      width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0;
+      display: grid; place-items: center; opacity: 0; transition: opacity 0.15s var(--ease), background 0.15s var(--ease);
+    }
+    .track-row:hover .more-btn { opacity: 1; }
+    .more-btn:hover { background: var(--surface-hover); color: var(--text); }
+
+    .artist-hero {
+      position: relative; border-radius: 16px; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 28px; margin-bottom: 24px;
+      display: grid; grid-template-columns: 168px 1fr; gap: 24px; align-items: center;
+    }
+    .artist-hero-bg {
+      position: absolute; inset: -32px; background-size: cover; background-position: center;
+      filter: blur(36px) saturate(1.2); opacity: 0.28; pointer-events: none;
+    }
+    .artist-avatar {
+      position: relative; z-index: 1; width: 168px; height: 168px; border-radius: 999px;
+      object-fit: cover; background: var(--surface-2); border: 2px solid var(--border);
+      display: grid; place-items: center; font-size: 42px; font-weight: 700;
+    }
+    .artist-meta { position: relative; z-index: 1; min-width: 0; }
+    .artist-name { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .artist-bio {
+      margin-top: 10px; font-size: 13.5px; line-height: 1.55; color: var(--muted);
+      max-width: 680px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .artist-bio.expanded { display: block; overflow: visible; }
+    .artist-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+    .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
+    .album-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; cursor: pointer; transition: background 0.16s var(--ease), transform 0.14s var(--ease);
+    }
+    .album-card:hover { background: var(--surface-2); transform: translateY(-2px); }
+    .album-cover {
+      width: 100%; aspect-ratio: 1/1; border-radius: 8px; overflow: hidden;
+      background: var(--surface-2); margin-bottom: 10px; display: grid; place-items: center;
+    }
+    .album-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .album-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .settings-list { max-width: 560px; display: flex; flex-direction: column; gap: 22px; margin-top: 8px; }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .setting-label { font-size: 14px; font-weight: 600; }
+    .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .setting-select {
+      appearance: none; -webkit-appearance: none;
+      padding: 8px 34px 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background-color: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500;
+      outline: none; cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 11px center;
+    }
+    .seg-ctrl { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
+    .seg-btn {
+      border: 0; background: transparent; color: var(--muted); padding: 6px 14px;
+      border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--surface-hover); color: var(--text); }
+
+    .accent-block { display: flex; flex-direction: column; gap: 14px; }
+    .swatch-picker {
+      position: relative; width: 28px; height: 28px; border-radius: 8px;
+      background: var(--accent); border: 1px solid var(--border); overflow: hidden; cursor: pointer;
+    }
+    .swatch-picker input[type="color"] {
+      position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px);
+      opacity: 0; cursor: pointer; border: 0;
+    }
+    .wheel-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .wheel-canvas { width: 148px; height: 148px; border-radius: 50%; cursor: crosshair; touch-action: none; }
+    .wheel-meta { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 8px; }
+    .hex-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .hex-input-wrap {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 12px; max-width: 220px;
+    }
+    .hex-prefix { font-size: 13px; font-weight: 700; color: var(--muted); }
+    .hex-input {
+      flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text);
+      font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; outline: none;
+    }
+    .hex-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 1px solid var(--border); }
+    .hex-hint { font-size: 11.5px; color: var(--muted); }
+
+    .ctx-menu {
+      position: fixed; z-index: 80; width: 196px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; padding: 5px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.38);
+      opacity: 0; transform: scale(0.95); pointer-events: none;
+      transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
+    }
+    .ctx-menu.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+    .ctx-btn {
+      width: 100%; background: transparent; border: 0; color: var(--text); text-align: left;
+      padding: 8px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
+    }
+    .ctx-btn:hover { background: var(--surface-2); }
+
+    .np-view {
+      position: fixed; top: 60px; left: 224px; right: 0; bottom: var(--player-h);
+      background: var(--bg); z-index: 45; display: grid; grid-template-columns: 1fr 440px;
+      gap: 36px; padding: 28px 44px; overflow: hidden;
+      opacity: 0; transform: translateY(22px); pointer-events: none;
+      transition: opacity 0.34s var(--ease), transform 0.34s var(--ease), bottom 0.32s var(--ease);
+    }
+    .shell:not(.has-player) .np-view { bottom: 0; }
+    .np-view.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .np-backdrop {
+      position: absolute; inset: -48px; background-size: cover; background-position: center;
+      filter: blur(64px) saturate(1.25); opacity: 0.42; pointer-events: none; z-index: 0;
+    }
+    .np-backdrop::after { content: ""; position: absolute; inset: 0; background: var(--backdrop-tint); }
+    .np-left, .np-right { position: relative; z-index: 1; }
+    .np-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+    .np-art-wrap {
+      position: relative; width: min(390px, 52vh); aspect-ratio: 1/1; border-radius: 14px;
+      background: var(--surface-2); overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .np-art-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .np-play-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.28);
+      display: grid; place-items: center; opacity: 0; transition: opacity 0.2s var(--ease);
+    }
+    .np-art-wrap:hover .np-play-overlay { opacity: 1; }
+    .np-play-circle {
+      width: 60px; height: 60px; border-radius: 50%; background: var(--accent);
+      color: #fff; display: grid; place-items: center;
+    }
+    .np-actions { display: flex; gap: 8px; }
+    .np-right { display: flex; flex-direction: column; min-height: 0; }
+    .np-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .np-tab {
+      flex: 1; background: transparent; border: 0; color: var(--muted);
+      padding: 11px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em;
+      cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .np-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .np-body { flex: 1; overflow-y: auto; padding-right: 6px; }
+    .mini-chip {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+      padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .mini-chip:hover { color: var(--text); background: var(--surface-hover); }
+    .lyric-line {
+      padding: 8px 4px; font-size: 18px; line-height: 1.5; font-weight: 600;
+      color: var(--lyric-dim); cursor: pointer;
+    }
+    .lyric-line.active { color: var(--lyric-active); transform: scale(1.06) translateX(4px); }
+    .lyric-plain { white-space: pre-wrap; line-height: 1.85; font-size: 15.5px; color: var(--text); }
+
+    .player {
+      grid-area: player; background: var(--surface); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+      padding: 0 22px; gap: 16px; position: relative; z-index: 55;
+      height: 0; overflow: hidden; opacity: 0; transform: translateY(100%);
+      border-top-color: transparent; cursor: pointer;
+      transition: height 0.32s var(--ease), opacity 0.24s var(--ease), transform 0.32s var(--ease);
+    }
+    .shell.has-player .player {
+      height: var(--player-h); overflow: visible; opacity: 1; transform: translateY(0);
+      border-top-color: var(--border);
+    }
+    .bar-prog { position: absolute; top: -2px; left: 0; right: 0; height: 4px; background: var(--border); cursor: pointer; }
+    .bar-prog-fill { height: 100%; width: 0%; background: var(--accent); }
+    .p-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .p-ctrls { display: flex; align-items: center; justify-content: center; gap: 12px; }
+    .p-btn {
+      background: transparent; border: 0; color: var(--text);
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .p-btn:hover { background: var(--surface-hover); }
+    .p-btn.play-main { width: 42px; height: 42px; background: var(--accent); color: #fff; }
+    .p-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .vol-wrap { display: flex; align-items: center; gap: 4px; }
+    .vol-slider { width: 88px; height: 3px; accent-color: var(--accent); cursor: pointer; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(12px);
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 16px; border-radius: 99px; font-size: 12.5px; z-index: 95;
+      opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+    }
+    .shell.has-player .toast { bottom: calc(var(--player-h) + 14px); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .np-view { left: 0; grid-template-columns: 1fr; padding: 20px; }
+      .artist-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    }
+  </style>
+</head>
+<body>
+  <audio id="audioPlayer" preload="auto"></audio>
+
+  <div class="shell" id="appShell">
+    <aside class="sidebar">
+      <div class="brand-row">
+        <span class="brand-dot"><img src="./logo.png" alt="TrusTube logo" /></span>
+        TrusTube
+      </div>
+      <button class="nav-item active" data-page="home">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+        <span data-i18n="nav_home">Home</span>
+      </button>
+      <button class="nav-item" data-page="explore">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+        <span data-i18n="nav_explore">Explore</span>
+      </button>
+      <button class="nav-item" data-page="library">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14.5"/><path d="M9 11h6M9 7h6"/></svg>
+        <span data-i18n="nav_library">Library</span>
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span data-i18n="nav_settings">Settings</span>
+      </button>
+      <div class="divider"></div>
+      <button id="btnNewPl" class="new-pl-btn" data-i18n="new_playlist">+ New playlist</button>
+      <div id="plList"></div>
+    </aside>
+
+    <header class="topbar">
+      <div class="search-wrap">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" placeholder="Search songs, artists, albums..." autocomplete="off" />
+        </div>
+        <div id="suggestMenu" class="suggest-menu"></div>
+      </div>
+    </header>
+
+    <main class="main" id="mainArea"></main>
+
+    <footer class="player" id="playerBar" title="Click to toggle player">
+      <div id="progBar" class="bar-prog"><div id="progFill" class="bar-prog-fill"></div></div>
+      <div class="p-left">
+        <div id="pThumb" class="thumb"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+        <div class="meta">
+          <div id="pTitle" class="title">Nothing playing</div>
+          <div id="pArtist" class="sub">Search or pick a song</div>
+        </div>
+      </div>
+      <div class="p-ctrls">
+        <button id="btnPrev" class="p-btn" title="Previous">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+        <button id="btnPlay" class="p-btn play-main" title="Play / Pause">
+          <svg id="playIconSvg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="btnNext" class="p-btn" title="Next">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
+      <div class="p-right">
+        <span id="timeTxt" class="dur">0:00 / 0:00</span>
+        <button id="btnLike" class="p-btn" title="Like">
+          <svg id="likeIconSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+        <div class="vol-wrap">
+          <button id="btnMute" class="p-btn" style="width:28px;height:28px;" title="Mute">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          </button>
+          <input id="vol" class="vol-slider" type="range" min="0" max="100" value="80" />
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="ctxMenu" class="ctx-menu">
+    <button id="ctxPlayNext" class="ctx-btn"></button>
+    <button id="ctxSavePl" class="ctx-btn"></button>
+    <button id="ctxDownload" class="ctx-btn"></button>
+    <button id="ctxShare" class="ctx-btn"></button>
+  </div>
+
+  <section id="npView" class="np-view">
+    <div id="npBackdrop" class="np-backdrop"></div>
+    <div class="np-left">
+      <div id="npArtWrap" class="np-art-wrap" title="Play / Pause">
+        <div id="npArt" style="width:100%;height:100%;display:grid;place-items:center;"><svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+        <div class="np-play-overlay"><div id="npOverlayIcon" class="np-play-circle">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </div></div>
+      </div>
+      <div style="text-align:center;">
+        <div id="npTitle" style="font-size:21px;font-weight:700;letter-spacing:-0.01em;">No track</div>
+        <div id="npArtist" class="sub" style="font-size:13.5px;margin-top:4px;">-</div>
+      </div>
+      <div class="np-actions">
+        <button id="npLikeBtn" class="pill-btn">Like</button>
+        <button id="npSaveBtn" class="pill-btn">Playlist</button>
+        <button id="npDlBtn" class="pill-btn">Download</button>
+      </div>
+    </div>
+    <div class="np-right">
+      <div class="np-tabs">
+        <button class="np-tab" data-tab="next" data-i18n="tab_next">UP NEXT</button>
+        <button class="np-tab active" data-tab="lyrics" data-i18n="tab_lyrics">LYRICS</button>
+        <button class="np-tab" data-tab="related" data-i18n="tab_related">RELATED</button>
+      </div>
+      <div id="npBody" class="np-body"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const I18N = {
+      en: {
+        nav_home: "Home", nav_explore: "Explore", nav_library: "Library", nav_settings: "Settings",
+        new_playlist: "+ New playlist", search_placeholder: "Search songs, artists, albums...",
+        liked_music: "Liked Songs", songs: "songs", rec_title: "Play again", mix_title: "Trending Mix", shuffle_mix: "Shuffle mix",
+        history_title: "History", clear_history: "Clear history", history_cleared: "History cleared",
+        history_empty: "Play a few songs to see your history.",
+        play_all: "Play all", nothing_playing: "Nothing playing", pick_song: "Search or pick a song",
+        loading_results: "Searching...", no_results: "Nothing here yet.",
+        tab_next: "UP NEXT", tab_lyrics: "LYRICS", tab_related: "RELATED",
+        like: "Like", liked: "Liked", playlist: "Save", download: "Download",
+        ctx_next: "Play next", ctx_save: "Save to playlist", ctx_dl: "Download", ctx_share: "Copy link",
+        set_title: "Settings", set_lang: "Language", set_lang_desc: "YT Music & UI language",
+        set_theme: "Theme", set_theme_desc: "Choose dark or light appearance", dark: "Dark", light: "Light",
+        set_accent: "Accent color", set_accent_desc: "Pick from color wheel or enter HEX color code",
+        hex_label: "Color code (HEX)", hex_hint: "Supports 3 or 6 digit hex, e.g. FF2D55", reset: "Reset",
+        open_ytm: "Open YT Music Channel", shuffle_queue: "Shuffle"
+      },
+      id: {
+        nav_home: "Beranda", nav_explore: "Eksplorasi", nav_library: "Koleksi", nav_settings: "Pengaturan",
+        new_playlist: "+ Playlist baru", search_placeholder: "Cari lagu, artis, album...",
+        liked_music: "Lagu Disukai", songs: "lagu", rec_title: "Putar lagi", mix_title: "Mix Trending", shuffle_mix: "Acak mix",
+        history_title: "History", clear_history: "Hapus history", history_cleared: "History dihapus",
+        history_empty: "Putar beberapa lagu dulu biar history muncul.",
+        play_all: "Putar semua", nothing_playing: "Belum ada yang diputar", pick_song: "Cari atau pilih lagu",
+        loading_results: "Mencari...", no_results: "Belum ada lagu.",
+        tab_next: "BERIKUTNYA", tab_lyrics: "LIRIK", tab_related: "TERKAIT",
+        like: "Sukai", liked: "Disukai", playlist: "Simpan", download: "Download",
+        ctx_next: "Putar berikutnya", ctx_save: "Simpan ke playlist", ctx_dl: "Download", ctx_share: "Salin link",
+        set_title: "Pengaturan", set_lang: "Bahasa", set_lang_desc: "Bahasa UI & YT Music",
+        set_theme: "Tema", set_theme_desc: "Pilih mode gelap atau terang", dark: "Gelap", light: "Terang",
+        set_accent: "Warna aksen", set_accent_desc: "Pilih dari color wheel atau isi kode warna HEX",
+        hex_label: "Kode warna (HEX)", hex_hint: "Format 3 atau 6 digit hex, mis. FF2D55", reset: "Reset",
+        open_ytm: "Buka Channel YT Music", shuffle_queue: "Acak"
+      }
+    };
+
+    const invoke = window.__TAURI__?.core?.invoke;
+    const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+    const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    const NOTE_ICON_SMALL = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`;
+    const NOTE_ICON_MED = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`;
+    const NOTE_ICON_LARGE = `<svg width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>`;
+    const MORE_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+
+    function detectRegionGl(currentLang) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      if (tz.startsWith("Asia/Jakarta") || tz.startsWith("Asia/Makassar") || tz.startsWith("Asia/Jayapura")) return "ID";
+      if (tz.startsWith("Asia/Tokyo")) return "JP";
+      if (tz.startsWith("Asia/Seoul")) return "KR";
+      if (tz.startsWith("Asia/Singapore")) return "SG";
+      if (tz.startsWith("Asia/Kuala_Lumpur")) return "MY";
+      if (tz.startsWith("Europe/London")) return "GB";
+      const loc = (navigator.language || "").split("-")[1];
+      if (loc && /^[A-Za-z]{2}$/.test(loc)) return loc.toUpperCase();
+      return currentLang === "id" ? "ID" : "US";
+    }
+
+    let lang = localStorage.getItem("tt_lang") || "id";
+    let regionGl = detectRegionGl(lang);
+    let theme = localStorage.getItem("tt_theme") || "dark";
+    let rgb = loadJSON("tt_rgb", { r: 255, g: 45, b: 85 });
+    const t = k => (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k;
+
+    function applyThemeAndColor() {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.style.setProperty("--accent-r", rgb.r);
+      document.documentElement.style.setProperty("--accent-g", rgb.g);
+      document.documentElement.style.setProperty("--accent-b", rgb.b);
+      localStorage.setItem("tt_theme", theme);
+      saveJSON("tt_rgb", rgb);
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+    }
+    function parseHexToRgb(raw) {
+      const clean = String(raw || "").trim().replace(/^#/, "");
+      if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+        return { r: parseInt(clean[0]+clean[0],16), g: parseInt(clean[1]+clean[1],16), b: parseInt(clean[2]+clean[2],16) };
+      }
+      if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+        return { r: parseInt(clean.slice(0,2),16), g: parseInt(clean.slice(2,4),16), b: parseInt(clean.slice(4,6),16) };
+      }
+      return null;
+    }
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        switch (max) {
+          case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+          case g: h = (b - r) / d + 2; break;
+          case b: h = (r - g) / d + 4; break;
+        }
+        h /= 6;
+      }
+      return { h: h * 360, s, l };
+    }
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (h < 60) { r1 = c; g1 = x; } else if (h < 120) { r1 = x; g1 = c; }
+      else if (h < 180) { g1 = c; b1 = x; } else if (h < 240) { g1 = x; b1 = c; }
+      else if (h < 300) { r1 = x; b1 = c; } else { r1 = c; b1 = x; }
+      return { r: Math.round((r1+m)*255), g: Math.round((g1+m)*255), b: Math.round((b1+m)*255) };
+    }
+
+    let wheelDragging = false;
+    function drawColorWheel() {
+      const canvas = document.getElementById("colorWheel");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width, radius = size / 2;
+      const img = ctx.createImageData(size, size);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const dx = x - radius, dy = y - radius, dist = Math.hypot(dx, dy);
+          const p = (y * size + x) * 4;
+          if (dist > radius) { img.data[p+3] = 0; continue; }
+          const c = hslToRgb((Math.atan2(dy, dx) * 180) / Math.PI, Math.min(1, dist / radius), 0.5);
+          img.data[p] = c.r; img.data[p+1] = c.g; img.data[p+2] = c.b; img.data[p+3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const { h, s } = rgbToHsl(rgb.r, rgb.g, rgb.b);
+      const rad = (h * Math.PI) / 180;
+      ctx.beginPath();
+      ctx.arc(radius + Math.cos(rad)*s*radius, radius + Math.sin(rad)*s*radius, 7, 0, Math.PI*2);
+      ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+    }
+    function syncAccentControls() {
+      const hex = rgbToHex(rgb.r, rgb.g, rgb.b).toUpperCase();
+      const hexInput = document.getElementById("hexInput");
+      if (hexInput && document.activeElement !== hexInput) hexInput.value = hex.slice(1);
+      const picker = document.getElementById("colorPicker");
+      if (picker) picker.value = hex.toLowerCase();
+      drawColorWheel();
+    }
+    function bindColorWheel() {
+      const canvas = document.getElementById("colorWheel");
+      if (!canvas) return;
+      const pick = e => {
+        const rect = canvas.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        rgb = hslToRgb((Math.atan2(ny, nx) * 180) / Math.PI, Math.min(1, Math.hypot(nx, ny)), 0.5);
+        applyThemeAndColor(); syncAccentControls();
+      };
+      canvas.onpointerdown = e => { wheelDragging = true; canvas.setPointerCapture(e.pointerId); pick(e); };
+      canvas.onpointermove = e => { if (wheelDragging) pick(e); };
+      const stop = () => { wheelDragging = false; };
+      canvas.onpointerup = stop; canvas.onpointercancel = stop;
+    }
+
+    function applyTranslations() {
+      document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.getElementById("q").placeholder = t("search_placeholder");
+      document.getElementById("ctxPlayNext").textContent = t("ctx_next");
+      document.getElementById("ctxSavePl").textContent = t("ctx_save");
+      document.getElementById("ctxDownload").textContent = t("ctx_dl");
+      document.getElementById("ctxShare").textContent = t("ctx_share");
+      document.getElementById("npSaveBtn").textContent = t("playlist");
+      document.getElementById("npDlBtn").textContent = t("download");
+      if (idx === -1) {
+        document.getElementById("pTitle").textContent = t("nothing_playing");
+        document.getElementById("pArtist").textContent = t("pick_song");
+      }
+      updateLikeButtons();
+      renderSidebarPlaylists();
+    }
+
+    const MAX_MIX_TRACKS = 20;
+    const MAX_STREAM_CACHE = 20;
+    const MAX_LYRICS_CACHE = 25;
+    let page = "home", libFilter = "Playlist", loadingSearch = false;
+    let items = [], mixItems = [], mixKey = null;
+    let artistProfile = { name: "", browse_id: null, channel_url: null, description: "", thumbnail_url: "", top_tracks: [], albums: [] };
+    let queue = [], idx = -1, hasStartedPlayer = false, npOpen = false, npTab = "lyrics";
+    let parsedLyrics = [], lastActiveLyric = -1, lyricsCache = new Map(), ctxTrack = null, suggestTimer = null, lastVol = 0.8;
+    let liked = loadJSON("tt_liked", []), playlists = loadJSON("tt_playlists", []), history = loadJSON("tt_history", []);
+    let playToken = 0;
+    const streamCache = new Map();
+    const STREAM_TTL_MS = 1000 * 60 * 10;
+
+    function setCappedCache(map, key, val, max) {
+      if (map.has(key)) map.delete(key);
+      map.set(key, val);
+      if (map.size > max) {
+        const oldestKey = map.keys().next().value;
+        map.delete(oldestKey);
+      }
+    }
+
+    const appShell = document.getElementById("appShell");
+    const audio = document.getElementById("audioPlayer");
+    audio.volume = 0.8;
+    document.getElementById("vol").oninput = e => { audio.volume = e.target.value / 100; if (audio.volume > 0) lastVol = audio.volume; };
+    document.getElementById("btnMute").onclick = () => {
+      if (audio.volume > 0) { lastVol = audio.volume; audio.volume = 0; document.getElementById("vol").value = 0; }
+      else { audio.volume = lastVol || 0.8; document.getElementById("vol").value = Math.round(audio.volume * 100); }
+    };
+
+    const fmt = s => !Number.isFinite(s) || s < 0 ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    const toast = msg => {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    };
+    const escapeHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const shuffleArray = arr => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [c[i],c[j]] = [c[j],c[i]]; } return c; };
+
+    function buildTasteSeeds() {
+      const pool = [...history.slice(0, 12), ...liked.slice(0, 12)];
+      if (!pool.length) return [];
+      const counts = new Map();
+      const genres = ["rock", "pop", "jazz", "metal", "indie", "hip hop", "rap", "edm", "dangdut", "acoustic", "lo-fi", "r&b"];
+      for (const tr of pool) {
+        const text = `${tr.title || ""} ${tr.artist || ""} ${tr.genre || ""}`.toLowerCase();
+        for (const g of genres) {
+          if (text.includes(g)) counts.set(`genre:${g}`, (counts.get(`genre:${g}`) || 0) + 3);
+        }
+        const mainArtist = String(tr.artist || "").split(",")[0].trim();
+        if (mainArtist) counts.set(`artist:${mainArtist}`, (counts.get(`artist:${mainArtist}`) || 0) + 2);
+      }
+      return [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .map(([k]) => k.startsWith("genre:") ? `${k.slice(6)} hits 2026` : `${k.slice(7)} best songs`);
+    }
+
+    function renderArtistLinks(track, stopProp = true) {
+      const list = Array.isArray(track?.artists) && track.artists.length ? track.artists : null;
+      const stopAttr = stopProp ? "event.stopPropagation(); " : "";
+      if (list) {
+        return list.map(a => {
+          const n = encodeURIComponent(a.name || "");
+          const b = encodeURIComponent(a.browse_id || "");
+          return `<span class="artist-link" onclick="${stopAttr}openArtistView(decodeURIComponent('${n}'), decodeURIComponent('${b}') || null)">${escapeHtml(a.name)}</span>`;
+        }).join(", ");
+      }
+      const raw = String(track?.artist || "-");
+      const n = encodeURIComponent(raw);
+      return `<span class="artist-link" onclick="${stopAttr}openArtistView(decodeURIComponent('${n}'), null)">${escapeHtml(raw)}</span>`;
+    }
+
+    function recordHistory(track) {
+      if (!track?.id) return;
+      history = [track, ...history.filter(x => x.id !== track.id)].slice(0, 30);
+      saveJSON("tt_history", history);
+      loadTrendingMix(false, true);
+    }
+
+    async function resolveStreamUrl(videoId, force = false) {
+      if (!force) {
+        const c = streamCache.get(videoId);
+        if (c && Date.now() - c.ts < STREAM_TTL_MS) return c.url;
+      }
+      const url = await invoke("get_stream_url", { videoId });
+      setCappedCache(streamCache, videoId, { url, ts: Date.now() }, MAX_STREAM_CACHE);
+      return url;
+    }
+
+    audio.onerror = async () => {
+      const cur = queue[idx];
+      if (!cur?.id || !invoke) return;
+      const token = playToken;
+      if (!cur._retried) {
+        cur._retried = true;
+        try {
+          const fresh = await resolveStreamUrl(cur.id, true);
+          if (token !== playToken) return;
+          audio.src = fresh; audio.load(); await audio.play();
+          return;
+        } catch (_) {}
+      }
+      if (queue.length > 1 && token === playToken) playFromQueue((idx + 1) % queue.length, false);
+    };
+
+    function syncPlayIcons() {
+      const playing = !audio.paused && !!audio.src;
+      const svg = playing ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+      document.getElementById("playIconSvg").innerHTML = svg;
+      document.getElementById("npOverlayIcon").innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">${svg}</svg>`;
+    }
+    audio.onplay = syncPlayIcons;
+    audio.onpause = syncPlayIcons;
+    audio.ontimeupdate = () => {
+      if (audio.duration) {
+        document.getElementById("progFill").style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+        document.getElementById("timeTxt").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+      }
+      if (npOpen && npTab === "lyrics" && parsedLyrics.length) {
+        let activeI = -1;
+        for (let i = 0; i < parsedLyrics.length; i++) {
+          if (audio.currentTime >= parsedLyrics[i].time) activeI = i; else break;
+        }
+        if (activeI !== lastActiveLyric) {
+          lastActiveLyric = activeI;
+          document.querySelectorAll(".lyric-line").forEach((el, i) => {
+            const on = i === activeI;
+            el.classList.toggle("active", on);
+            if (on) el.scrollIntoView({ block: "center", behavior: "smooth" });
+          });
+        }
+      }
+    };
+    audio.onended = () => { if (queue.length) playFromQueue((idx + 1) % queue.length, false); };
+
+    function isLiked(id) { return liked.some(x => x.id === id); }
+    function toggleLike(item) {
+      if (!item) return;
+      liked = isLiked(item.id) ? liked.filter(x => x.id !== item.id) : [item, ...liked];
+      saveJSON("tt_liked", liked); updateLikeButtons(); renderSidebarPlaylists();
+      loadTrendingMix(false, true);
+    }
+    function updateLikeButtons() {
+      const cur = queue[idx] || items[0]; const on = cur && isLiked(cur.id);
+      const h = document.getElementById("likeIconSvg");
+      h.setAttribute("fill", on ? "var(--accent)" : "none");
+      h.setAttribute("stroke", on ? "var(--accent)" : "currentColor");
+      const npBtn = document.getElementById("npLikeBtn");
+      npBtn.textContent = on ? t("liked") : t("like");
+      npBtn.classList.toggle("primary", on);
+    }
+
+    function renderSidebarPlaylists() {
+      document.getElementById("plList").innerHTML =
+        `<div class="pl-item" onclick="openPage('library')"><div class="pl-name">${t("liked_music")}</div><div class="pl-sub">${liked.length} ${t("songs")}</div></div>` +
+        playlists.map((p, i) => `<div class="pl-item" onclick="openPlaylist(${i})"><div class="pl-name">${escapeHtml(p.name)}</div><div class="pl-sub">${p.tracks.length} ${t("songs")}</div></div>`).join("");
+    }
+
+    function trackRowHTML(it, i, source = "items", showDur = false) {
+      const payload = encodeURIComponent(JSON.stringify(it));
+      const clickFn = source === "queue" ? `playFromQueue(${i}, false)`
+        : source === "mix" ? `playMixTrack(${i})`
+        : source === "artistTop" ? `playArtistTopTrack(${i})`
+        : `playFromItems(${i})`;
+      const active = source === "queue" && i === idx;
+      const dur = escapeHtml(it.duration || "--:--");
+      return `<div class="track-row ${active ? "playing" : ""}" onclick="${clickFn}">
+        <div class="thumb">${it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}">` : NOTE_ICON_SMALL}</div>
+        <div class="meta"><div class="title">${escapeHtml(it.title)}</div><div class="sub">${renderArtistLinks(it)}${showDur ? "" : ` &middot; ${dur}`}</div></div>
+        ${showDur ? `<span class="dur">${dur}</span>` : ""}
+        <button class="more-btn" onclick="event.stopPropagation(); openCtx(event, JSON.parse(decodeURIComponent('${payload}')))">${MORE_ICON}</button>
+      </div>`;
+    }
+
+    function renderMixGrid() {
+      if (!mixItems.length) return `<div class="sub">${t("loading_results")}</div>`;
+      const capped = mixItems.slice(0, MAX_MIX_TRACKS);
+      return `<div id="mixCarousel" class="mix-carousel">${capped.map((it, i) => trackRowHTML(it, i, "mix")).join("")}</div>`;
+    }
+
+    function slideMix(dir) {
+      const el = document.getElementById("mixCarousel");
+      if (!el) return;
+      el.scrollBy({ left: dir * Math.max(320, el.clientWidth * 0.75), behavior: "smooth" });
+    }
+
+    async function loadTrendingMix(forceShuffle = false, forceRefresh = false) {
+      const seeds = buildTasteSeeds();
+      const key = `${lang}:${regionGl}:${seeds.join("|")}`;
+      if (invoke && (forceRefresh || mixKey !== key || !mixItems.length)) {
+        try {
+          const res = await invoke("get_trending_mix", { hl: lang, gl: regionGl, seedQueries: seeds });
+          if (Array.isArray(res) && res.length) {
+            mixItems = res.slice(0, MAX_MIX_TRACKS);
+            mixKey = key;
+          }
+        } catch (_) {}
+      }
+      if (forceShuffle && mixItems.length) mixItems = shuffleArray(mixItems).slice(0, MAX_MIX_TRACKS);
+      const slot = document.getElementById("mixSlot");
+      if (slot) slot.innerHTML = renderMixGrid();
+    }
+
+    function playMixTrack(i) {
+      if (i < 0 || i >= mixItems.length) return;
+      const picked = mixItems[i];
+      queue = [picked, ...mixItems.filter((_, k) => k !== i)].slice(0, MAX_MIX_TRACKS);
+      playFromQueue(0, true);
+    }
+
+    async function openArtistView(name, browseId = null) {
+      artistProfile = { name, browse_id: browseId, channel_url: browseId ? `https://music.youtube.com/channel/${browseId}` : null, description: "", thumbnail_url: "", top_tracks: [], albums: [] };
+      setNp(false); page = "artist"; loadingSearch = true;
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+      renderMain();
+
+      if (invoke) {
+        try {
+          const res = await invoke("get_artist_profile", { artist: name, browseId, hl: lang, gl: regionGl });
+          if (res) artistProfile = res;
+        } catch (e) { toast(`Profile error: ${e}`); }
+      }
+      loadingSearch = false;
+      renderMain();
+    }
+
+    function playArtistTopTrack(i) {
+      const list = artistProfile.top_tracks || [];
+      if (!list[i]) return;
+      queue = [...list];
+      playFromQueue(i, false);
+    }
+
+    function mixHeaderControls() {
+      return `<div class="head-actions">
+        <button type="button" class="slide-btn" onclick="slideMix(-1)" title="Prev">&lsaquo;</button>
+        <button type="button" class="slide-btn" onclick="slideMix(1)" title="Next">&rsaquo;</button>
+        <button class="pill-btn" onclick="loadTrendingMix(true, false)">${t("shuffle_mix")}</button>
+      </div>`;
+    }
+
+    function renderMain(customTitle) {
+      const main = document.getElementById("mainArea");
+      main.classList.remove("view-enter"); void main.offsetWidth; main.classList.add("view-enter");
+
+      if (page === "home" || page === "playlist") {
+        const heading = customTitle || document.getElementById("q").value.trim() || t("rec_title");
+        const replayList = !customTitle && !document.getElementById("q").value.trim() ? history.slice(0, 8) : items;
+        main.innerHTML = `
+          <div class="sec-head"><h1 class="sec-title">${escapeHtml(heading)}</h1>${replayList.length ? `<button class="pill-btn primary" onclick="playReplayList(0)">${t("play_all")}</button>` : ""}</div>
+          ${loadingSearch ? `<div class="sub">${t("loading_results")}</div>` : replayList.length ? `<div class="mix-grid">${replayList.map((it, i) => trackRowHTML(it, i, "items")).join("")}</div>` : `<div class="sub">${t("history_empty")}</div>`}
+          <div class="sec-head" style="margin-top:26px;"><h2 class="sub-head" style="margin:0;">${t("mix_title")}</h2>${mixHeaderControls()}</div>
+          <div id="mixSlot">${renderMixGrid()}</div>`;
+      } else if (page === "artist") {
+        const p = artistProfile;
+        const avatar = p.thumbnail_url ? `<img class="artist-avatar" src="${escapeHtml(p.thumbnail_url)}">` : `<div class="artist-avatar">${escapeHtml((p.name || "?").slice(0,1).toUpperCase())}</div>`;
+        const ytBtn = p.channel_url ? `<a class="pill-btn" href="${escapeHtml(p.channel_url)}" target="_blank" rel="noreferrer">${t("open_ytm")}</a>` : "";
+        main.innerHTML = `
+          <div class="artist-hero">
+            ${p.thumbnail_url ? `<div class="artist-hero-bg" style="background-image:url('${escapeHtml(p.thumbnail_url)}')"></div>` : ""}
+            ${avatar}
+            <div class="artist-meta">
+              <div class="sub">YT Music Artist</div>
+              <h1 class="artist-name">${escapeHtml(p.name)}</h1>
+              ${p.description ? `<p class="artist-bio">${escapeHtml(p.description)}</p>` : ""}
+              <div class="artist-actions">
+                ${p.top_tracks?.length ? `<button class="pill-btn primary" onclick="playArtistTopTrack(0)">${t("play_all")}</button>` : ""}
+                ${ytBtn}
+                <button class="pill-btn" onclick="openPage('home')">Back</button>
+              </div>
+            </div>
+          </div>
+          <h2 class="sub-head" style="margin-top:0;">Top songs</h2>
+          ${loadingSearch ? `<div class="sub">${t("loading_results")}</div>` : p.top_tracks?.length ? `<div class="mix-grid">${p.top_tracks.map((it, i) => trackRowHTML(it, i, "artistTop", true)).join("")}</div>` : `<div class="sub">${t("no_results")}</div>`}
+          ${p.albums?.length ? `<h2 class="sub-head">Albums</h2><div class="album-grid">${p.albums.map(a => `<div class="album-card" onclick="openArtistView('${escapeHtml(p.name)}','${escapeHtml(a.browse_id||"")}')"><div class="album-cover">${a.cover ? `<img src="${escapeHtml(a.cover)}">` : NOTE_ICON_LARGE}</div><div class="album-title">${escapeHtml(a.name)}</div></div>`).join("")}</div>` : ""}`;
+      } else if (page === "explore") {
+        main.innerHTML = `<div class="sec-head"><h1 class="sec-title">${t("nav_explore")}</h1>${mixHeaderControls()}</div><div id="mixSlot">${renderMixGrid()}</div>`;
+      } else if (page === "library") {
+        const tabs = ["Playlist","Liked","History"];
+        const list = libFilter === "Liked" ? liked : libFilter === "History" ? history : playlists.flatMap(p => p.tracks);
+        main.innerHTML = `
+          <div class="sec-head"><h1 class="sec-title">${t("nav_library")}</h1></div>
+          <div class="moods">${tabs.map(tb => `<button class="mood ${libFilter===tb?"active":""}" onclick="setLibFilter('${tb}')">${tb}</button>`).join("")}</div>
+          <div class="mix-grid">${list.length ? list.map((it, i) => trackRowHTML(it, i, "items")).join("") : `<div class="sub">${t("no_results")}</div>`}</div>`;
+      } else if (page === "settings") {
+        const hex = rgbToHex(rgb.r, rgb.g, rgb.b).toUpperCase();
+        main.innerHTML = `
+          <div class="sec-head"><h1 class="sec-title">${t("set_title")}</h1></div>
+          <div class="settings-list">
+            <div class="setting-row">
+              <div><div class="setting-label">${t("set_lang")}</div><div class="setting-desc">${t("set_lang_desc")} (${regionGl})</div></div>
+              <select class="setting-select" id="langSelect">
+                <option value="id" ${lang==="id"?"selected":""}>Bahasa Indonesia</option>
+                <option value="en" ${lang==="en"?"selected":""}>English</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div><div class="setting-label">${t("set_theme")}</div><div class="setting-desc">${t("set_theme_desc")}</div></div>
+              <div class="seg-ctrl">
+                <button class="seg-btn ${theme==="dark"?"active":""}" onclick="setTheme('dark')">${t("dark")}</button>
+                <button class="seg-btn ${theme==="light"?"active":""}" onclick="setTheme('light')">${t("light")}</button>
+              </div>
+            </div>
+            <div class="accent-block">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div><div class="setting-label">${t("set_accent")}</div><div class="setting-desc">${t("set_accent_desc")}</div></div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <label class="swatch-picker"><input id="colorPicker" type="color" value="${hex.toLowerCase()}" oninput="setHexColor(this.value)" /></label>
+                  <button class="pill-btn" onclick="resetColor()">${t("reset")}</button>
+                </div>
+              </div>
+              <div class="wheel-wrap">
+                <canvas id="colorWheel" class="wheel-canvas" width="296" height="296"></canvas>
+                <div class="wheel-meta">
+                  <div class="hex-label">${t("hex_label")}</div>
+                  <div class="hex-input-wrap">
+                    <span class="hex-prefix">#</span>
+                    <input id="hexInput" class="hex-input" maxlength="7" value="${hex.slice(1)}" spellcheck="false" oninput="onHexInput(this.value)" onblur="syncAccentControls()" />
+                    <span class="hex-dot"></span>
+                  </div>
+                  <div class="hex-hint">${t("hex_hint")}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("langSelect").onchange = e => { lang = e.target.value; regionGl = detectRegionGl(lang); localStorage.setItem("tt_lang", lang); applyTranslations(); loadTrendingMix(false, true); renderMain(); };
+        bindColorWheel(); drawColorWheel();
+      }
+    }
+
+    function parseLrc(raw) {
+      return raw.split(/\r?\n/).map(line => {
+        const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/);
+        return m && m[3].trim() ? { time: parseInt(m[1],10)*60 + parseFloat(m[2]), text: m[3].trim() } : null;
+      }).filter(Boolean);
+    }
+
+    function shuffleUpNext() {
+      const cur = queue[idx];
+      if (!cur) return;
+      queue = [cur, ...shuffleArray(queue.filter((_, i) => i !== idx))];
+      idx = 0;
+      renderNpTab();
+    }
+
+    async function renderNpTab() {
+      const body = document.getElementById("npBody");
+      const cur = queue[idx];
+      if (npTab === "next") {
+        const up = queue.filter((_, i) => i !== idx);
+        const bar = up.length
+          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+               <span class="sub">${up.length} ${t("songs")}</span>
+               <button type="button" class="mini-chip" onclick="shuffleUpNext()">${t("shuffle_queue")}</button>
+             </div>`
+          : "";
+        body.innerHTML = bar + (up.length ? up.map(it => trackRowHTML(it, queue.indexOf(it), "queue", true)).join("") : `<div class="sub">${t("no_results")}</div>`);
+      } else if (npTab === "lyrics") {
+        if (!cur) return;
+        const key = `${cur.artist}::${cur.title}`;
+        let payload = lyricsCache.get(key);
+        if (!payload && invoke) {
+          body.innerHTML = `<div class="sub">Loading lyrics...</div>`;
+          try {
+            payload = await invoke("get_lyrics", { title: cur.title, artist: cur.artist });
+            setCappedCache(lyricsCache, key, payload, MAX_LYRICS_CACHE);
+          }
+          catch (_) { body.innerHTML = `<div class="sub">No lyrics found.</div>`; return; }
+        }
+        if (payload?.synced) {
+          parsedLyrics = parseLrc(payload.synced);
+          lastActiveLyric = -1;
+          body.innerHTML = parsedLyrics.map(l => `<div class="lyric-line" onclick="audio.currentTime=${l.time}">${escapeHtml(l.text)}</div>`).join("");
+        } else if (payload?.plain) {
+          parsedLyrics = []; lastActiveLyric = -1; body.innerHTML = `<div class="lyric-plain">${escapeHtml(payload.plain)}</div>`;
+        } else body.innerHTML = `<div class="sub">No lyrics available.</div>`;
+      } else {
+        const rel = queue.filter((_, i) => i !== idx);
+        body.innerHTML = rel.length ? rel.map(it => trackRowHTML(it, queue.indexOf(it), "queue", true)).join("") : `<div class="sub">${t("no_results")}</div>`;
+      }
+    }
+
+    function setNp(open) {
+      if (!hasStartedPlayer && open) return;
+      npOpen = open;
+      document.getElementById("npView").classList.toggle("open", open);
+      if (open) renderNpTab();
+    }
+
+    async function populateUpNext(track) {
+      if (!invoke || !track?.id) return;
+      try {
+        const recs = await invoke("get_up_next", { videoId: track.id, hl: lang, gl: regionGl });
+        if (Array.isArray(recs) && recs.length) {
+          const active = queue[idx] || track;
+          queue = [active, ...recs.filter(x => x.id !== active.id).slice(0, 18)];
+          idx = 0;
+          if (npOpen && npTab === "next") renderNpTab();
+        } else {
+          toast("Up Next dari YT Music kosong");
+        }
+      } catch (e) {
+        toast(`Up Next error: ${e}`);
+      }
+    }
+
+    async function playFromQueue(i, rebuildUpNext = false) {
+      if (!queue[i]) return;
+      const myToken = ++playToken;
+      idx = i;
+      const it = queue[i];
+      delete it._retried;
+      parsedLyrics = [];
+      lastActiveLyric = -1;
+      hasStartedPlayer = true;
+      appShell.classList.add("has-player");
+      recordHistory(it);
+
+      document.getElementById("pTitle").textContent = it.title;
+      document.getElementById("pArtist").innerHTML = renderArtistLinks(it);
+      document.getElementById("pThumb").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}">` : NOTE_ICON_MED;
+      document.getElementById("npTitle").textContent = it.title;
+      document.getElementById("npArtist").innerHTML = renderArtistLinks(it);
+      document.getElementById("npArt").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}">` : NOTE_ICON_LARGE;
+      document.getElementById("npBackdrop").style.backgroundImage = it.thumbnail_url ? `url("${escapeHtml(it.thumbnail_url)}")` : "none";
+      updateLikeButtons(); setNp(true);
+
+      if (invoke && it.id) {
+        try {
+          const url = await resolveStreamUrl(it.id, false);
+          if (myToken !== playToken) return;
+          audio.src = url; audio.load(); await audio.play();
+          if (rebuildUpNext) populateUpNext(it);
+        } catch (e) { if (myToken === playToken) toast(`Playback error: ${e}`); }
+      }
+      syncPlayIcons();
+    }
+
+    function getCurrentList() {
+      return (!document.getElementById("q").value.trim() && page === "home") ? history.slice(0, 8) : items;
+    }
+    function playReplayList(i) { const list = getCurrentList(); if (!list[i]) return; queue = [...list]; playFromQueue(i, true); }
+    function playFromItems(i) { const list = getCurrentList(); if (!list[i]) return; queue = [list[i]]; playFromQueue(0, true); }
+    function playDirect(it) { queue = [it]; playFromQueue(0, true); }
+
+    async function runSearch() {
+      const q = document.getElementById("q").value.trim();
+      document.getElementById("suggestMenu").classList.remove("open");
+      setNp(false); page = "home";
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.page === "home"));
+      if (!q) { items = []; renderMain(); return; }
+      loadingSearch = true; renderMain();
+      if (invoke) {
+        try { items = await invoke("search_media", { query: q, mode: "Music", hl: lang, gl: regionGl }) || []; }
+        catch (_) { items = []; }
+      }
+      loadingSearch = false; renderMain();
+    }
+
+    function saveToPlaylist(track) {
+      if (!track || !playlists.length) return toast("Create a playlist first.");
+      const choice = prompt("Save to:\n" + playlists.map(p => `- ${p.name}`).join("\n"));
+      const target = playlists.find(p => p.name.toLowerCase() === choice?.trim().toLowerCase());
+      if (target && !target.tracks.some(x => x.id === track.id)) {
+        target.tracks.push(track); saveJSON("tt_playlists", playlists); renderSidebarPlaylists(); toast(`Saved to ${target.name}`);
+      }
+    }
+    async function downloadTrack(track) {
+      if (!track || !invoke) return;
+      toast(`Downloading ${track.title}...`);
+      try { toast(`Saved to ${await invoke("download_media", { videoId: track.id, title: track.title })}`); }
+      catch (e) { toast(`Failed: ${e}`); }
+    }
+
+    window.openPage = p => { page = p; setNp(false); document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.page === p)); renderMain(); if (p === "home" || p === "explore") loadTrendingMix(false, false); };
+    window.openPlaylist = i => { const pl = playlists[i]; if (!pl) return; items = [...pl.tracks]; page = "playlist"; setNp(false); renderMain(pl.name); };
+    window.openArtistView = openArtistView;
+    window.playArtistTopTrack = playArtistTopTrack;
+    window.shuffleUpNext = shuffleUpNext;
+    window.slideMix = slideMix;
+    window.setLibFilter = tb => { libFilter = tb; renderMain(); };
+    window.setTheme = th => { theme = th; applyThemeAndColor(); renderMain(); };
+    window.setHexColor = v => { const p = parseHexToRgb(v); if (!p) return; rgb = p; applyThemeAndColor(); syncAccentControls(); };
+    window.onHexInput = v => { const p = parseHexToRgb(v); if (!p) return; rgb = p; applyThemeAndColor(); const pk = document.getElementById("colorPicker"); if (pk) pk.value = rgbToHex(rgb.r,rgb.g,rgb.b).toLowerCase(); drawColorWheel(); };
+    window.resetColor = () => { rgb = { r: 255, g: 45, b: 85 }; applyThemeAndColor(); syncAccentControls(); };
+    window.playReplayList = playReplayList;
+    window.playFromItems = playFromItems;
+    window.playFromQueue = playFromQueue;
+    window.playDirect = playDirect;
+    window.playMixTrack = playMixTrack;
+    window.loadTrendingMix = loadTrendingMix;
+    window.openCtx = (e, it) => { ctxTrack = it; const m = document.getElementById("ctxMenu"); m.style.left = `${Math.min(window.innerWidth-210,e.clientX)}px`; m.style.top = `${Math.min(window.innerHeight-190,e.clientY)}px`; m.classList.add("open"); };
+
+    const qInput = document.getElementById("q"), sugMenu = document.getElementById("suggestMenu");
+    qInput.oninput = () => {
+      const v = qInput.value.trim().toLowerCase();
+      clearTimeout(suggestTimer);
+      if (!v || v.length < 2) { sugMenu.classList.remove("open"); return; }
+      if (invoke) {
+        suggestTimer = setTimeout(async () => {
+          try {
+            const res = await invoke("search_media", { query: v, mode: "Music", hl: lang, gl: regionGl });
+            if (!res?.length) return;
+            sugMenu.innerHTML = res.slice(0, 6).map(x => `<div class="suggest-item" onclick="playDirect(JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify(x))}')))">
+              ${x.thumbnail_url ? `<img class="sug-thumb" src="${escapeHtml(x.thumbnail_url)}">` : `<div class="sug-thumb"></div>`}
+              <div class="meta"><div class="title">${escapeHtml(x.title)}</div><div class="sub">${escapeHtml(x.artist)} &middot; ${escapeHtml(x.duration || "--:--")}</div></div>
+            </div>`).join("");
+            sugMenu.classList.add("open");
+          } catch (_) {}
+        }, 280);
+      }
+    };
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".search-wrap")) sugMenu.classList.remove("open");
+      if (!e.target.closest("#ctxMenu") && !e.target.closest(".more-btn")) document.getElementById("ctxMenu").classList.remove("open");
+    });
+
+    document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => openPage(b.dataset.page));
+    qInput.addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
+    document.getElementById("playerBar").addEventListener("click", e => {
+      if (!hasStartedPlayer || e.target.closest("button, input, .bar-prog, .artist-link")) return;
+      setNp(!npOpen);
+    });
+    const togglePlay = () => { if (!queue.length) return getCurrentList().length ? playReplayList(0) : null; if (audio.paused) audio.play(); else audio.pause(); };
+    document.getElementById("btnPlay").onclick = togglePlay;
+    document.getElementById("npArtWrap").onclick = togglePlay;
+    document.getElementById("btnPrev").onclick = () => { if (queue.length) playFromQueue((idx - 1 + queue.length) % queue.length, false); };
+    document.getElementById("btnNext").onclick = () => { if (queue.length) playFromQueue((idx + 1) % queue.length, false); };
+    document.getElementById("btnLike").onclick = () => toggleLike(queue[idx]);
+    document.getElementById("npLikeBtn").onclick = () => toggleLike(queue[idx]);
+    document.getElementById("npSaveBtn").onclick = () => saveToPlaylist(queue[idx]);
+    document.getElementById("npDlBtn").onclick = () => downloadTrack(queue[idx]);
+    document.getElementById("ctxPlayNext").onclick = () => { if (!ctxTrack) return; queue.splice(Math.max(0, idx+1), 0, ctxTrack); toast(`Next: ${ctxTrack.title}`); };
+    document.getElementById("ctxSavePl").onclick = () => saveToPlaylist(ctxTrack);
+    document.getElementById("ctxDownload").onclick = () => downloadTrack(ctxTrack);
+    document.getElementById("ctxShare").onclick = () => { navigator.clipboard?.writeText(`${ctxTrack?.artist||""} - ${ctxTrack?.title||""}`); toast("Copied"); };
+    document.getElementById("btnNewPl").onclick = () => { const name = prompt("New playlist name:"); if (!name?.trim()) return; playlists.push({ name: name.trim(), tracks: [] }); saveJSON("tt_playlists", playlists); renderSidebarPlaylists(); };
+    document.querySelectorAll(".np-tab").forEach(btn => { btn.onclick = () => { npTab = btn.dataset.tab; document.querySelectorAll(".np-tab").forEach(b => b.classList.toggle("active", b === btn)); renderNpTab(); }; });
+    document.getElementById("progBar").onclick = e => { if (!audio.duration) return; const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration; };
+
+    applyThemeAndColor();
+    applyTranslations();
+    renderMain();
+    loadTrendingMix(false, true);
+  </script>
+</body>
+</html>

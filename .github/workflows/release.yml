@@ -1,0 +1,54 @@
+name: Build TrusTube
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-24.04
+            args: --bundles appimage
+          - platform: windows-latest
+            args: --bundles nsis
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux deps
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf file
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/desktop/src-tauri -> target
+
+      - name: Build & upload Tauri bundles
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          configPath: crates/desktop/src-tauri/tauri.conf.json
+          args: ${{ matrix.args }}
+          tagName: ${{ github.ref_name }}
+          releaseName: "TrusTube ${{ github.ref_name }}"
+          releaseBody: "Build otomatis untuk Linux (.AppImage) dan Windows (.exe)."
+          releaseDraft: true
+          prerelease: false
