@@ -1,1 +1,0 @@
-/home/zoels/Documents/trustube/target/debug/trustube-desktop: /home/zoels/Documents/trustube/crates/core/src/lib.rs /home/zoels/Documents/trustube/crates/core/src/yt.rs /home/zoels/Documents/trustube/crates/desktop/src/main.rs
