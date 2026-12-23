@@ -1,6 +1,8 @@
+pub mod explore;
 pub mod innertube;
 
 use serde::{Deserialize, Serialize};
+#[cfg(not(target_os = "android"))]
 use std::process::Command;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -92,6 +94,7 @@ async fn get_trending_mix(
     innertube::fetch_trending_mix(&lang, &region, &seeds).await
 }
 
+#[cfg(not(target_os = "android"))]
 fn run_ytdlp_stream(url: &str, client_arg: Option<&str>) -> Result<String, String> {
     let mut args = vec![
         "-f",
@@ -128,25 +131,182 @@ fn run_ytdlp_stream(url: &str, client_arg: Option<&str>) -> Result<String, Strin
     Ok(stream)
 }
 
+#[cfg(target_os = "android")]
+async fn resolve_android_stream_url(video_id: &str) -> Result<String, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let clients: [(&str, &str, &str, serde_json::Value, &str); 4] = [
+        (
+            "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            "2.0",
+            "Mozilla/5.0 (PlayStation; PlayStation 5/2.26) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+            serde_json::json!({}),
+            "https://www.youtube.com",
+        ),
+        (
+            "MWEB",
+            "2.20250101.01.00",
+            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+            serde_json::json!({
+                "platform": "MOBILE"
+            }),
+            "https://m.youtube.com",
+        ),
+        (
+            "WEB_EMBEDDED_PLAYER",
+            "1.20250101.01.00",
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+            serde_json::json!({}),
+            "https://www.youtube.com",
+        ),
+        (
+            "ANDROID",
+            "19.29.37",
+            "com.google.android.youtube/19.29.37 (Linux; U; Android 14; Pixel 8 Build/AP2A.240905.003) gzip",
+            serde_json::json!({
+                "osName": "Android",
+                "osVersion": "14",
+                "androidSdkVersion": 34
+            }),
+            "https://www.youtube.com",
+        ),
+    ];
+
+    let mut errs: Vec<String> = Vec::new();
+
+    for (client_name, client_version, user_agent, extra, origin) in clients {
+        let mut client_obj = serde_json::json!({
+            "clientName": client_name,
+            "clientVersion": client_version,
+            "hl": "id",
+            "gl": "ID"
+        });
+        if let (Some(dst), Some(src)) = (client_obj.as_object_mut(), extra.as_object()) {
+            for (k, v) in src {
+                dst.insert(k.clone(), v.clone());
+            }
+        }
+
+        let mut body = serde_json::json!({
+            "videoId": video_id,
+            "context": { "client": client_obj },
+            "playbackContext": {
+                "contentPlaybackContext": { "html5Preference": "HTML5_PREF_WANTS" }
+            },
+            "contentCheckOk": true,
+            "racyCheckOk": true
+        });
+
+        if client_name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER" || client_name == "WEB_EMBEDDED_PLAYER" {
+            body["context"]["thirdParty"] = serde_json::json!({
+                "embedUrl": format!("https://www.youtube.com/embed/{}", video_id)
+            });
+        }
+
+        let Ok(resp) = client
+            .post("https://www.youtube.com/youtubei/v1/player")
+            .query(&[("prettyPrint", "false")])
+            .header("Content-Type", "application/json")
+            .header("User-Agent", user_agent)
+            .header("Origin", origin)
+            .header("Referer", origin)
+            .json(&body)
+            .send()
+            .await
+        else {
+            errs.push(format!("{}: req err", client_name));
+            continue;
+        };
+
+        let status = resp.status();
+        if !status.is_success() {
+            errs.push(format!("{}: HTTP {}", client_name, status.as_u16()));
+            continue;
+        }
+
+        let Ok(json) = resp.json::<serde_json::Value>().await else {
+            errs.push(format!("{}: json err", client_name));
+            continue;
+        };
+
+        if let Some(st) = json
+            .get("playabilityStatus")
+            .and_then(|s| s.get("status"))
+            .and_then(|s| s.as_str())
+        {
+            if st != "OK" {
+                let reason = json
+                    .get("playabilityStatus")
+                    .and_then(|s| s.get("reason"))
+                    .and_then(|r| r.as_str())
+                    .unwrap_or("unplayable");
+                errs.push(format!("{}: {} ({})", client_name, st, reason));
+                continue;
+            }
+        }
+
+        if let Some(streaming) = json.get("streamingData") {
+            let mut candidates: Vec<(i64, String)> = Vec::new();
+            for key in ["adaptiveFormats", "formats"] {
+                if let Some(arr) = streaming.get(key).and_then(|a| a.as_array()) {
+                    for fmt in arr {
+                        let Some(url) = fmt.get("url").and_then(|u| u.as_str()) else {
+                            continue;
+                        };
+                        let mime = fmt.get("mimeType").and_then(|m| m.as_str()).unwrap_or("");
+                        let bitrate = fmt.get("bitrate").and_then(|b| b.as_i64()).unwrap_or(0);
+                        if mime.starts_with("audio/mp4") {
+                            candidates.push((bitrate + 1_000_000, url.to_string()));
+                        } else if mime.starts_with("audio/") {
+                            candidates.push((bitrate + 500_000, url.to_string()));
+                        } else if key == "formats" && mime.starts_with("video/mp4") {
+                            candidates.push((bitrate, url.to_string()));
+                        }
+                    }
+                }
+            }
+            candidates.sort_by(|a, b| b.0.cmp(&a.0));
+            if let Some((_, best)) = candidates.into_iter().next() {
+                return Ok(best);
+            }
+        }
+
+        errs.push(format!("{}: no direct url", client_name));
+    }
+
+    Err(errs.join(" | "))
+}
+
 #[tauri::command]
 async fn get_stream_url(video_id: String) -> Result<String, String> {
     let vid = video_id.trim().to_string();
     if vid.is_empty() {
         return Err("Missing video_id".to_string());
     }
-    let url = format!("https://www.youtube.com/watch?v={}", vid);
 
-    tauri::async_runtime::spawn_blocking(move || {
-        match run_ytdlp_stream(&url, Some("android,web_music")) {
-            Ok(s) => Ok(s),
-            Err(e1) => match run_ytdlp_stream(&url, None) {
+    #[cfg(target_os = "android")]
+    {
+        return resolve_android_stream_url(&vid).await;
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let url = format!("https://www.youtube.com/watch?v={}", vid);
+        tauri::async_runtime::spawn_blocking(move || {
+            match run_ytdlp_stream(&url, Some("android,web_music")) {
                 Ok(s) => Ok(s),
-                Err(e2) => Err(format!("{} | fallback: {}", e1, e2)),
-            },
-        }
-    })
-    .await
-    .map_err(|e| format!("Join error: {}", e))?
+                Err(e1) => match run_ytdlp_stream(&url, None) {
+                    Ok(s) => Ok(s),
+                    Err(e2) => Err(format!("{} | fallback: {}", e1, e2)),
+                },
+            }
+        })
+        .await
+        .map_err(|e| format!("Join error: {}", e))?
+    }
 }
 
 #[tauri::command]
@@ -182,13 +342,8 @@ async fn get_lyrics(title: String, artist: String) -> Result<LyricsPayload, Stri
     })
 }
 
-#[tauri::command]
-async fn download_media(video_id: String, title: String) -> Result<String, String> {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
-    let out_dir = format!("{}/Music/TrusTube", home);
-    std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
-
-    let safe_title: String = title
+fn sanitize_filename(title: &str) -> String {
+    let cleaned: String = title
         .chars()
         .map(|c| {
             if c.is_alphanumeric() || matches!(c, ' ' | '-' | '_') {
@@ -198,32 +353,86 @@ async fn download_media(video_id: String, title: String) -> Result<String, Strin
             }
         })
         .collect();
-    let target = format!("{}/{}.%(ext)s", out_dir, safe_title.trim());
-    let url = format!("https://www.youtube.com/watch?v={}", video_id);
-
-    let status = tauri::async_runtime::spawn_blocking(move || {
-        Command::new("yt-dlp")
-            .args([
-                "-x",
-                "--audio-format",
-                "m4a",
-                "--no-warnings",
-                "--extractor-args",
-                "youtube:player_client=android,web_music",
-                "-o",
-                &target,
-                &url,
-            ])
-            .status()
-    })
-    .await
-    .map_err(|e| format!("Join error: {}", e))?
-    .map_err(|e| format!("yt-dlp failed: {}", e))?;
-
-    if !status.success() {
-        return Err("Download failed".to_string());
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        "track".to_string()
+    } else {
+        trimmed.to_string()
     }
-    Ok(out_dir)
+}
+
+#[tauri::command]
+async fn download_media(
+    app: tauri::AppHandle,
+    video_id: String,
+    title: String,
+) -> Result<String, String> {
+    let safe_title = sanitize_filename(&title);
+
+    #[cfg(target_os = "android")]
+    {
+        use tauri::Manager;
+
+        let stream_url = resolve_android_stream_url(video_id.trim()).await?;
+        let client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(60))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let bytes = client
+            .get(&stream_url)
+            .send()
+            .await
+            .map_err(|e| e.to_string())?
+            .bytes()
+            .await
+            .map_err(|e| e.to_string())?;
+
+        let out_dir = app
+            .path()
+            .app_data_dir()
+            .map(|p| p.join("TrusTube"))
+            .unwrap_or_else(|_| std::path::PathBuf::from("/storage/emulated/0/Download/TrusTube"));
+        std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+
+        let out_path = out_dir.join(format!("{}.m4a", safe_title));
+        std::fs::write(&out_path, &bytes).map_err(|e| e.to_string())?;
+        return Ok(out_path.to_string_lossy().to_string());
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
+        let out_dir = format!("{}/Music/TrusTube", home);
+        std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+
+        let target = format!("{}/{}.%(ext)s", out_dir, safe_title);
+        let url = format!("https://www.youtube.com/watch?v={}", video_id);
+
+        let status = tauri::async_runtime::spawn_blocking(move || {
+            Command::new("yt-dlp")
+                .args([
+                    "-x",
+                    "--audio-format",
+                    "m4a",
+                    "--no-warnings",
+                    "--extractor-args",
+                    "youtube:player_client=android,web_music",
+                    "-o",
+                    &target,
+                    &url,
+                ])
+                .status()
+        })
+        .await
+        .map_err(|e| format!("Join error: {}", e))?
+        .map_err(|e| format!("yt-dlp failed: {}", e))?;
+
+        if !status.success() {
+            return Err("Download failed".to_string());
+        }
+        Ok(out_dir)
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -234,6 +443,9 @@ pub fn run() {
             get_artist_profile,
             get_up_next,
             get_trending_mix,
+            explore::get_explore_hub,
+            explore::get_mood_genre_detail,
+            explore::get_browse_playlist,
             get_stream_url,
             get_lyrics,
             download_media

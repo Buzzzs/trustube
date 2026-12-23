@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <link rel="icon" type="image/png" href="./logo.png" />
   <title>TrusTube</title>
   <style>
@@ -25,6 +25,10 @@
       --backdrop-tint: rgba(10, 10, 11, 0.62);
       --lyric-dim: rgba(255, 255, 255, 0.3);
       --lyric-active: #ffffff;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     html[data-theme="light"] {
@@ -59,18 +63,13 @@
       height: 100vh;
       transition: grid-template-rows 0.32s var(--ease);
     }
-    .shell.has-player {
-      grid-template-rows: 60px 1fr var(--player-h);
-    }
+    .shell.has-player { grid-template-rows: 60px 1fr var(--player-h); }
 
     .sidebar {
       grid-area: sidebar; background: var(--bg); border-right: 1px solid var(--border);
       padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; z-index: 52;
     }
-    .brand-row {
-      display: flex; align-items: center; gap: 10px;
-      padding: 6px 12px 18px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em;
-    }
+    .brand-row { display: flex; align-items: center; gap: 10px; padding: 6px 12px 18px; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
     .brand-dot {
       width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
       overflow: hidden; border: 1px solid var(--border); background: var(--surface-2);
@@ -95,10 +94,20 @@
     }
     .new-pl-btn:hover { background: var(--surface-hover); }
     .new-pl-btn:active { transform: scale(0.98); }
-    .pl-item { padding: 7px 12px; border-radius: 8px; cursor: pointer; transition: background 0.16s var(--ease); }
+
+    .pl-row { position: relative; display: flex; align-items: center; gap: 4px; border-radius: 8px; transition: background 0.16s var(--ease); }
+    .pl-row:hover { background: var(--surface-2); }
+    .pl-item { flex: 1; min-width: 0; padding: 7px 12px; border-radius: 8px; cursor: pointer; transition: background 0.16s var(--ease); }
     .pl-item:hover { background: var(--surface-2); }
-    .pl-name { font-size: 13px; font-weight: 500; }
+    .pl-row .pl-item:hover { background: transparent; }
+    .pl-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pl-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .pl-more-btn {
+      width: 26px; height: 26px; margin-right: 4px; border: 0; border-radius: 6px;
+      background: transparent; color: var(--muted); display: grid; place-items: center;
+      cursor: pointer; flex-shrink: 0; transition: background 0.15s var(--ease), color 0.15s var(--ease);
+    }
+    .pl-more-btn:hover { background: var(--surface-hover); color: var(--text); }
 
     .topbar { grid-area: topbar; display: flex; align-items: center; padding: 10px 26px; background: var(--bg); z-index: 52; }
     .search-wrap { position: relative; width: 100%; max-width: 480px; }
@@ -108,10 +117,7 @@
       transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
     }
     .search-box:focus-within { border-color: var(--accent); background: var(--surface); }
-    .search-box input {
-      flex: 1; background: transparent; border: 0; color: var(--text);
-      font-size: 13.5px; outline: none; padding: 9px 0;
-    }
+    .search-box input { flex: 1; background: transparent; border: 0; color: var(--text); font-size: 13.5px; outline: none; padding: 9px 0; }
     .search-box input::placeholder { color: var(--muted); }
     .suggest-menu {
       position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 70;
@@ -121,20 +127,13 @@
       transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
     }
     .suggest-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
-    .suggest-item {
-      padding: 8px 12px; font-size: 13px; color: var(--text); cursor: pointer;
-      display: flex; align-items: center; gap: 11px; transition: background 0.14s var(--ease);
-    }
+    .suggest-item { padding: 8px 12px; font-size: 13px; color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 11px; transition: background 0.14s var(--ease); }
     .suggest-item:hover { background: var(--surface-2); }
     .sug-thumb { width: 34px; height: 34px; border-radius: 5px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
 
     .main { grid-area: main; overflow-y: auto; padding: 14px 28px 40px; background: var(--bg); }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .view-enter { animation: fadeSlide 0.28s var(--ease) both; }
-
     .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 16px; gap: 12px; flex-wrap: wrap; }
     .sec-title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
     .sub-head { font-size: 17px; font-weight: 600; margin: 26px 0 14px; color: var(--text); }
@@ -167,17 +166,24 @@
     .mood:hover { background: var(--surface-hover); color: var(--text); }
     .mood.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
+    .genre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; margin-bottom: 24px; }
+    .genre-chip {
+      background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 10px; padding: 13px 14px; color: var(--text); font-size: 13.5px; font-weight: 600;
+      text-align: left; cursor: pointer; transition: background 0.16s var(--ease), transform 0.12s var(--ease);
+    }
+    .genre-chip:hover { background: var(--surface-2); transform: translateY(-1px); }
+
+    .trending-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 4px 18px; }
+    .rank-row { display: flex; align-items: center; gap: 8px; }
+    .rank-num { width: 22px; text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .rank-row .track-row { flex: 1; min-width: 0; }
+
     .mix-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 18px; }
     .mix-carousel {
-      display: grid;
-      grid-auto-flow: column;
-      grid-template-rows: repeat(3, minmax(0, 1fr));
-      grid-auto-columns: minmax(290px, 340px);
-      gap: 8px 16px;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-behavior: smooth;
-      padding-bottom: 8px;
+      display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-auto-columns: minmax(290px, 340px); gap: 8px 16px; overflow-x: auto;
+      scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-bottom: 8px;
     }
     .mix-carousel .track-row { scroll-snap-align: start; }
 
@@ -187,13 +193,15 @@
     }
     .track-row:hover { background: var(--surface-2); }
     .track-row:active { transform: scale(0.99); }
-    .track-row.playing { background: var(--accent-soft); }
+    .track-row.playing { background: #1D1D1D; box-shadow: inset 3px 0 0 var(--accent); }
+    html[data-theme="light"] .track-row.playing { background: var(--accent-soft); }
     .track-row.playing .title { color: var(--accent); }
     .thumb {
-      width: 46px; height: 46px; border-radius: 6px; background: var(--surface-2);
+      position: relative; width: 46px; height: 46px; border-radius: 6px; background: var(--surface-2);
       flex-shrink: 0; overflow: hidden; display: grid; place-items: center; font-size: 16px; color: var(--muted);
     }
-    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+    .thumb-fallback { position: absolute; inset: 0; display: grid; place-items: center; z-index: 0; }
     .meta { min-width: 0; flex: 1; }
     .title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
@@ -201,185 +209,123 @@
     .artist-link:hover { color: var(--accent); }
     .dur { font-size: 12px; color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
     .more-btn {
-      background: transparent; border: 0; color: var(--muted);
-      width: 28px; height: 28px; border-radius: 50%; cursor: pointer; flex-shrink: 0;
-      display: grid; place-items: center; opacity: 0; transition: opacity 0.15s var(--ease), background 0.15s var(--ease);
+      background: transparent; border: 0; color: var(--muted); width: 28px; height: 28px; border-radius: 50%;
+      cursor: pointer; flex-shrink: 0; display: grid; place-items: center; opacity: 0;
+      transition: opacity 0.15s var(--ease), background 0.15s var(--ease);
     }
-    .track-row:hover .more-btn { opacity: 1; }
+    .track-row:hover .more-btn, .track-row.playing .more-btn { opacity: 1; }
     .more-btn:hover { background: var(--surface-hover); color: var(--text); }
 
     .artist-hero {
-      position: relative; border-radius: 16px; overflow: hidden;
-      background: var(--surface); border: 1px solid var(--border);
-      padding: 28px; margin-bottom: 24px;
+      position: relative; border-radius: 16px; overflow: hidden; background: var(--surface);
+      border: 1px solid var(--border); padding: 28px; margin-bottom: 24px;
       display: grid; grid-template-columns: 168px 1fr; gap: 24px; align-items: center;
     }
-    .artist-hero-bg {
-      position: absolute; inset: -32px; background-size: cover; background-position: center;
-      filter: blur(36px) saturate(1.2); opacity: 0.28; pointer-events: none;
-    }
-    .artist-avatar {
-      position: relative; z-index: 1; width: 168px; height: 168px; border-radius: 999px;
-      object-fit: cover; background: var(--surface-2); border: 2px solid var(--border);
-      display: grid; place-items: center; font-size: 42px; font-weight: 700;
-    }
+    .artist-hero-bg { position: absolute; inset: -32px; background-size: cover; background-position: center; filter: blur(36px) saturate(1.2); opacity: 0.28; pointer-events: none; }
+    .artist-avatar { position: relative; z-index: 1; width: 168px; height: 168px; border-radius: 999px; object-fit: cover; background: var(--surface-2); border: 2px solid var(--border); display: grid; place-items: center; font-size: 42px; font-weight: 700; }
     .artist-meta { position: relative; z-index: 1; min-width: 0; }
     .artist-name { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
-    .artist-bio {
-      margin-top: 10px; font-size: 13.5px; line-height: 1.55; color: var(--muted);
-      max-width: 680px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .artist-bio.expanded { display: block; overflow: visible; }
+    .artist-bio { margin-top: 10px; font-size: 13.5px; line-height: 1.55; color: var(--muted); max-width: 680px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .artist-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
-    .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px; }
-    .album-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px; cursor: pointer; transition: background 0.16s var(--ease), transform 0.14s var(--ease);
-    }
+    .album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 16px; }
+    .album-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; cursor: pointer; transition: background 0.16s var(--ease), transform 0.14s var(--ease); }
     .album-card:hover { background: var(--surface-2); transform: translateY(-2px); }
-    .album-cover {
-      width: 100%; aspect-ratio: 1/1; border-radius: 8px; overflow: hidden;
-      background: var(--surface-2); margin-bottom: 10px; display: grid; place-items: center;
-    }
-    .album-cover img { width: 100%; height: 100%; object-fit: cover; }
+    .album-cover { position: relative; width: 100%; aspect-ratio: 1/1; border-radius: 8px; overflow: hidden; background: var(--surface-2); margin-bottom: 10px; display: grid; place-items: center; }
+    .album-cover img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
     .album-title { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .settings-list { max-width: 560px; display: flex; flex-direction: column; gap: 22px; margin-top: 8px; }
-    .setting-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 16px;
-      padding-bottom: 18px; border-bottom: 1px solid var(--border);
-    }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
     .setting-label { font-size: 14px; font-weight: 600; }
     .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .setting-select {
-      appearance: none; -webkit-appearance: none;
-      padding: 8px 34px 8px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background-color: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500;
-      outline: none; cursor: pointer;
+      appearance: none; -webkit-appearance: none; padding: 8px 34px 8px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background-color: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500; outline: none; cursor: pointer;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 11px center;
     }
     .seg-ctrl { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; }
-    .seg-btn {
-      border: 0; background: transparent; color: var(--muted); padding: 6px 14px;
-      border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-    }
+    .seg-btn { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .seg-btn.active { background: var(--surface-hover); color: var(--text); }
 
     .accent-block { display: flex; flex-direction: column; gap: 14px; }
-    .swatch-picker {
-      position: relative; width: 28px; height: 28px; border-radius: 8px;
-      background: var(--accent); border: 1px solid var(--border); overflow: hidden; cursor: pointer;
-    }
-    .swatch-picker input[type="color"] {
-      position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px);
-      opacity: 0; cursor: pointer; border: 0;
-    }
+    .swatch-picker { position: relative; width: 28px; height: 28px; border-radius: 8px; background: var(--accent); border: 1px solid var(--border); overflow: hidden; cursor: pointer; }
+    .swatch-picker input[type="color"] { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); opacity: 0; cursor: pointer; border: 0; }
     .wheel-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
     .wheel-canvas { width: 148px; height: 148px; border-radius: 50%; cursor: crosshair; touch-action: none; }
     .wheel-meta { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 8px; }
     .hex-label { font-size: 12px; font-weight: 600; color: var(--muted); }
-    .hex-input-wrap {
-      display: flex; align-items: center; gap: 8px;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 6px 12px; max-width: 220px;
-    }
+    .hex-input-wrap { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; max-width: 220px; }
     .hex-prefix { font-size: 13px; font-weight: 700; color: var(--muted); }
-    .hex-input {
-      flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text);
-      font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; outline: none;
-    }
+    .hex-input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text); font-size: 13.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; outline: none; }
     .hex-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 1px solid var(--border); }
     .hex-hint { font-size: 11.5px; color: var(--muted); }
 
-    .ctx-menu {
-      position: fixed; z-index: 80; width: 196px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 10px; padding: 5px;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.38);
-      opacity: 0; transform: scale(0.95); pointer-events: none;
-      transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
+    .ctx-menu, .pl-menu {
+      position: fixed; z-index: 82; width: 184px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 5px; box-shadow: 0 14px 36px rgba(0,0,0,0.42);
+      opacity: 0; transform: scale(0.95); pointer-events: none; transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
     }
-    .ctx-menu.open { opacity: 1; transform: scale(1); pointer-events: auto; }
-    .ctx-btn {
-      width: 100%; background: transparent; border: 0; color: var(--text); text-align: left;
-      padding: 8px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
-    }
+    .ctx-menu.open, .pl-menu.open { opacity: 1; transform: scale(1); pointer-events: auto; }
+    .ctx-btn { width: 100%; background: transparent; border: 0; color: var(--text); text-align: left; padding: 8px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
     .ctx-btn:hover { background: var(--surface-2); }
+    .ctx-btn.danger { color: #ff453a; }
+    .ctx-btn.danger:hover { background: rgba(255, 69, 58, 0.14); }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,0.62); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity 0.18s var(--ease); }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.48); display: flex; flex-direction: column; gap: 14px; transform: translateY(8px) scale(0.98); transition: transform 0.2s var(--ease); }
+    .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+    .modal-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .modal-input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 13.5px; outline: none; }
+    .modal-input:focus { border-color: var(--accent); }
+    .modal-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .modal-choice { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; text-align: left; }
+    .modal-choice:hover { background: var(--surface-hover); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
     .np-view {
-      position: fixed; top: 60px; left: 224px; right: 0; bottom: var(--player-h);
-      background: var(--bg); z-index: 45; display: grid; grid-template-columns: 1fr 440px;
-      gap: 36px; padding: 28px 44px; overflow: hidden;
+      position: fixed; top: 60px; left: 224px; right: 0; bottom: var(--player-h); background: var(--bg); z-index: 45;
+      display: grid; grid-template-columns: 1fr 440px; gap: 36px; padding: 28px 44px; overflow: hidden;
       opacity: 0; transform: translateY(22px); pointer-events: none;
       transition: opacity 0.34s var(--ease), transform 0.34s var(--ease), bottom 0.32s var(--ease);
     }
     .shell:not(.has-player) .np-view { bottom: 0; }
     .np-view.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
-    .np-backdrop {
-      position: absolute; inset: -48px; background-size: cover; background-position: center;
-      filter: blur(64px) saturate(1.25); opacity: 0.42; pointer-events: none; z-index: 0;
-    }
+    .np-backdrop { position: absolute; inset: -48px; background-size: cover; background-position: center; filter: blur(64px) saturate(1.25); opacity: 0.42; pointer-events: none; z-index: 0; }
     .np-backdrop::after { content: ""; position: absolute; inset: 0; background: var(--backdrop-tint); }
     .np-left, .np-right { position: relative; z-index: 1; }
     .np-left { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
-    .np-art-wrap {
-      position: relative; width: min(390px, 52vh); aspect-ratio: 1/1; border-radius: 14px;
-      background: var(--surface-2); overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.45);
-      display: grid; place-items: center; cursor: pointer;
-    }
+    .np-art-wrap { position: relative; width: min(390px, 52vh); aspect-ratio: 1/1; border-radius: 14px; background: var(--surface-2); overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.45); display: grid; place-items: center; cursor: pointer; }
     .np-art-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .np-play-overlay {
-      position: absolute; inset: 0; background: rgba(0,0,0,0.28);
-      display: grid; place-items: center; opacity: 0; transition: opacity 0.2s var(--ease);
-    }
+    .np-play-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.28); display: grid; place-items: center; opacity: 0; transition: opacity 0.2s var(--ease); }
     .np-art-wrap:hover .np-play-overlay { opacity: 1; }
-    .np-play-circle {
-      width: 60px; height: 60px; border-radius: 50%; background: var(--accent);
-      color: #fff; display: grid; place-items: center;
-    }
+    .np-play-circle { width: 60px; height: 60px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
     .np-actions { display: flex; gap: 8px; }
     .np-right { display: flex; flex-direction: column; min-height: 0; }
     .np-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
-    .np-tab {
-      flex: 1; background: transparent; border: 0; color: var(--muted);
-      padding: 11px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em;
-      cursor: pointer; border-bottom: 2px solid transparent;
-    }
+    .np-tab { flex: 1; background: transparent; border: 0; color: var(--muted); padding: 11px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; border-bottom: 2px solid transparent; }
     .np-tab.active { color: var(--text); border-bottom-color: var(--accent); }
     .np-body { flex: 1; overflow-y: auto; padding-right: 6px; }
-    .mini-chip {
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
-      padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-    }
+    .mini-chip { border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); padding: 4px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
     .mini-chip:hover { color: var(--text); background: var(--surface-hover); }
-    .lyric-line {
-      padding: 8px 4px; font-size: 18px; line-height: 1.5; font-weight: 600;
-      color: var(--lyric-dim); cursor: pointer;
-    }
+    .mini-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .lyric-line { padding: 8px 4px; font-size: 18px; line-height: 1.5; font-weight: 600; color: var(--lyric-dim); cursor: pointer; }
     .lyric-line.active { color: var(--lyric-active); transform: scale(1.06) translateX(4px); }
     .lyric-plain { white-space: pre-wrap; line-height: 1.85; font-size: 15.5px; color: var(--text); }
 
     .player {
       grid-area: player; background: var(--surface); border-top: 1px solid var(--border);
       display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-      padding: 0 22px; gap: 16px; position: relative; z-index: 55;
-      height: 0; overflow: hidden; opacity: 0; transform: translateY(100%);
-      border-top-color: transparent; cursor: pointer;
-      transition: height 0.32s var(--ease), opacity 0.24s var(--ease), transform 0.32s var(--ease);
+      padding: 0 22px; gap: 16px; position: relative; z-index: 55; height: 0; overflow: hidden; opacity: 0; transform: translateY(100%);
+      border-top-color: transparent; cursor: pointer; transition: height 0.32s var(--ease), opacity 0.24s var(--ease), transform 0.32s var(--ease);
     }
-    .shell.has-player .player {
-      height: var(--player-h); overflow: visible; opacity: 1; transform: translateY(0);
-      border-top-color: var(--border);
-    }
+    .shell.has-player .player { height: var(--player-h); overflow: visible; opacity: 1; transform: translateY(0); border-top-color: var(--border); }
     .bar-prog { position: absolute; top: -2px; left: 0; right: 0; height: 4px; background: var(--border); cursor: pointer; }
     .bar-prog-fill { height: 100%; width: 0%; background: var(--accent); }
     .p-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .p-ctrls { display: flex; align-items: center; justify-content: center; gap: 12px; }
-    .p-btn {
-      background: transparent; border: 0; color: var(--text);
-      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
-      display: grid; place-items: center; cursor: pointer;
-    }
+    .p-btn { background: transparent; border: 0; color: var(--text); width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; cursor: pointer; }
     .p-btn:hover { background: var(--surface-hover); }
     .p-btn.play-main { width: 42px; height: 42px; background: var(--accent); color: #fff; }
     .p-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
@@ -388,16 +334,48 @@
 
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(12px);
-      background: var(--surface); border: 1px solid var(--border); color: var(--text);
-      padding: 8px 16px; border-radius: 99px; font-size: 12.5px; z-index: 95;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 99px; font-size: 12.5px; z-index: 95;
       opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
     }
     .shell.has-player .toast { bottom: calc(var(--player-h) + 14px); }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    .mobile-nav { display: none; }
+
     @media (max-width: 960px) {
       .np-view { left: 0; grid-template-columns: 1fr; padding: 20px; }
       .artist-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+    }
+
+    @media (max-width: 768px) {
+      html, body { height: 100dvh; }
+      .shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: calc(56px + var(--safe-top)) 1fr 0px calc(58px + var(--safe-bottom));
+        grid-template-areas: "topbar" "main" "player" "mobilenav";
+        height: 100dvh;
+      }
+      .shell.has-player { grid-template-rows: calc(56px + var(--safe-top)) 1fr var(--player-h) calc(58px + var(--safe-bottom)); }
+      .sidebar { display: none; }
+      .topbar { padding: calc(8px + var(--safe-top)) calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left)); }
+      .search-wrap { max-width: none; }
+      .main { padding: 10px calc(14px + var(--safe-right)) 28px calc(14px + var(--safe-left)); }
+      .sec-title { font-size: 20px; }
+      .trending-grid, .mix-grid { grid-template-columns: 1fr; }
+      .mix-carousel { grid-auto-columns: minmax(250px, 82vw); }
+      .more-btn { opacity: 1; width: 36px; height: 36px; }
+      .player { padding: 0 calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left)); gap: 8px; grid-template-columns: minmax(0, 1fr) auto auto; }
+      .p-right .vol-wrap, .p-right .dur { display: none; }
+      .np-view { top: 0; left: 0; right: 0; bottom: calc(var(--player-h) + 58px + var(--safe-bottom)); grid-template-columns: 1fr; gap: 18px; padding: calc(18px + var(--safe-top)) calc(16px + var(--safe-right)) 12px calc(16px + var(--safe-left)); overflow-y: auto; }
+      .shell:not(.has-player) .np-view { bottom: calc(58px + var(--safe-bottom)); }
+      .np-art-wrap { width: min(260px, 34vh); }
+      .ctx-menu, .pl-menu { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: 100%; border-radius: 16px 16px 0 0; padding: 10px calc(12px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(12px + var(--safe-left)); transform: translateY(100%); }
+      .ctx-menu.open, .pl-menu.open { transform: translateY(0); }
+      .ctx-btn { padding: 13px 14px; font-size: 14.5px; }
+      .mobile-nav { grid-area: mobilenav; display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; background: var(--surface); border-top: 1px solid var(--border); padding: 0 var(--safe-left) var(--safe-bottom) var(--safe-right); z-index: 56; }
+      .m-nav-btn { border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 58px; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+      .m-nav-btn.active { color: var(--accent); }
+      .shell.has-player .toast { bottom: calc(var(--player-h) + 70px + var(--safe-bottom)); }
     }
   </style>
 </head>
@@ -443,10 +421,29 @@
 
     <main class="main" id="mainArea"></main>
 
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile Navigation">
+      <button type="button" class="m-nav-btn active" data-page="home">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+        <span data-i18n="nav_home">Home</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-page="explore">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+        <span data-i18n="nav_explore">Explore</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-page="library">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14.5"/><path d="M9 11h6M9 7h6"/></svg>
+        <span data-i18n="nav_library">Library</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-page="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span data-i18n="nav_settings">Settings</span>
+      </button>
+    </nav>
+
     <footer class="player" id="playerBar" title="Click to toggle player">
       <div id="progBar" class="bar-prog"><div id="progFill" class="bar-prog-fill"></div></div>
       <div class="p-left">
-        <div id="pThumb" class="thumb"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+        <div id="pThumb" class="thumb"><span class="thumb-fallback"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></span></div>
         <div class="meta">
           <div id="pTitle" class="title">Nothing playing</div>
           <div id="pArtist" class="sub">Search or pick a song</div>
@@ -481,8 +478,14 @@
   <div id="ctxMenu" class="ctx-menu">
     <button id="ctxPlayNext" class="ctx-btn"></button>
     <button id="ctxSavePl" class="ctx-btn"></button>
+    <button id="ctxRemovePl" class="ctx-btn danger" style="display:none;"></button>
     <button id="ctxDownload" class="ctx-btn"></button>
     <button id="ctxShare" class="ctx-btn"></button>
+  </div>
+
+  <div id="plMenu" class="pl-menu">
+    <button id="plCtxPlay" class="ctx-btn"></button>
+    <button id="plCtxDelete" class="ctx-btn danger"></button>
   </div>
 
   <section id="npView" class="np-view">
@@ -514,8 +517,18 @@
     </div>
   </section>
 
-  <div id="toast" class="toast"></div>
+  <div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div id="modalTitle" class="modal-title"></div>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="pill-btn">Cancel</button>
+        <button type="button" id="modalConfirm" class="pill-btn primary">Save</button>
+      </div>
+    </div>
+  </div>
 
+  <div id="toast" class="toast"></div>
   <script>
     const I18N = {
       en: {
@@ -529,11 +542,15 @@
         tab_next: "UP NEXT", tab_lyrics: "LYRICS", tab_related: "RELATED",
         like: "Like", liked: "Liked", playlist: "Save", download: "Download",
         ctx_next: "Play next", ctx_save: "Save to playlist", ctx_dl: "Download", ctx_share: "Copy link",
+        play_playlist: "Play", delete_playlist: "Delete", remove_from_playlist: "Remove from playlist",
+        playlist_deleted: "Playlist deleted", confirm_delete_pl: "Delete playlist",
         set_title: "Settings", set_lang: "Language", set_lang_desc: "YT Music & UI language",
         set_theme: "Theme", set_theme_desc: "Choose dark or light appearance", dark: "Dark", light: "Light",
         set_accent: "Accent color", set_accent_desc: "Pick from color wheel or enter HEX color code",
         hex_label: "Color code (HEX)", hex_hint: "Supports 3 or 6 digit hex, e.g. FF2D55", reset: "Reset",
-        open_ytm: "Open YT Music Channel", shuffle_queue: "Shuffle"
+        open_ytm: "Open YT Music Channel", shuffle_queue: "Shuffle",
+        genres_title: "Music genres & moods", trending_title: "Trending", videos_title: "Latest music videos",
+        refresh: "Refresh", back: "Back", cancel: "Cancel", create: "Create"
       },
       id: {
         nav_home: "Beranda", nav_explore: "Eksplorasi", nav_library: "Koleksi", nav_settings: "Pengaturan",
@@ -546,15 +563,19 @@
         tab_next: "BERIKUTNYA", tab_lyrics: "LIRIK", tab_related: "TERKAIT",
         like: "Sukai", liked: "Disukai", playlist: "Simpan", download: "Download",
         ctx_next: "Putar berikutnya", ctx_save: "Simpan ke playlist", ctx_dl: "Download", ctx_share: "Salin link",
+        play_playlist: "Putar", delete_playlist: "Delete", remove_from_playlist: "Hapus dari playlist",
+        playlist_deleted: "Playlist dihapus", confirm_delete_pl: "Hapus playlist",
         set_title: "Pengaturan", set_lang: "Bahasa", set_lang_desc: "Bahasa UI & YT Music",
         set_theme: "Tema", set_theme_desc: "Pilih mode gelap atau terang", dark: "Gelap", light: "Terang",
         set_accent: "Warna aksen", set_accent_desc: "Pilih dari color wheel atau isi kode warna HEX",
         hex_label: "Kode warna (HEX)", hex_hint: "Format 3 atau 6 digit hex, mis. FF2D55", reset: "Reset",
-        open_ytm: "Buka Channel YT Music", shuffle_queue: "Acak"
+        open_ytm: "Buka Channel YT Music", shuffle_queue: "Acak",
+        genres_title: "Jenis musik & suasana", trending_title: "Trending", videos_title: "Video musik terbaru",
+        refresh: "Muat ulang", back: "Kembali", cancel: "Batal", create: "Buat"
       }
     };
 
-    const invoke = window.__TAURI__?.core?.invoke;
+    const invoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.invoke || null;
     const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
     const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
@@ -684,8 +705,12 @@
       document.getElementById("q").placeholder = t("search_placeholder");
       document.getElementById("ctxPlayNext").textContent = t("ctx_next");
       document.getElementById("ctxSavePl").textContent = t("ctx_save");
+      document.getElementById("ctxRemovePl").textContent = t("remove_from_playlist");
       document.getElementById("ctxDownload").textContent = t("ctx_dl");
       document.getElementById("ctxShare").textContent = t("ctx_share");
+      document.getElementById("plCtxPlay").textContent = t("play_playlist");
+      document.getElementById("plCtxDelete").textContent = t("delete_playlist");
+      document.getElementById("modalCancel").textContent = t("cancel");
       document.getElementById("npSaveBtn").textContent = t("playlist");
       document.getElementById("npDlBtn").textContent = t("download");
       if (idx === -1) {
@@ -699,10 +724,14 @@
     const MAX_MIX_TRACKS = 20;
     const MAX_STREAM_CACHE = 20;
     const MAX_LYRICS_CACHE = 25;
-    let page = "home", libFilter = "Playlist", loadingSearch = false;
+    let page = "home", libFilter = "Playlist", loadingSearch = false, exploreLoading = false;
+    let activePlaylistIndex = null, ctxPlaylistIndex = null;
     let items = [], mixItems = [], mixKey = null;
+    let exploreData = { genres: [], trending: [], new_videos: [] }, exploreKey = null;
+    let genreDetail = { title: "", sections: [] };
     let artistProfile = { name: "", browse_id: null, channel_url: null, description: "", thumbnail_url: "", top_tracks: [], albums: [] };
-    let queue = [], idx = -1, hasStartedPlayer = false, npOpen = false, npTab = "lyrics";
+    let queue = [], playOrder = [], playCursor = 0, isShuffle = false;
+    let idx = -1, hasStartedPlayer = false, npOpen = false, npTab = "lyrics";
     let parsedLyrics = [], lastActiveLyric = -1, lyricsCache = new Map(), ctxTrack = null, suggestTimer = null, lastVol = 0.8;
     let liked = loadJSON("tt_liked", []), playlists = loadJSON("tt_playlists", []), history = loadJSON("tt_history", []);
     let playToken = 0;
@@ -736,6 +765,28 @@
     const escapeHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const shuffleArray = arr => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [c[i],c[j]] = [c[j],c[i]]; } return c; };
 
+    function rebuildPlayOrder(anchorIdx = idx) {
+      const indices = queue.map((_, i) => i);
+      if (!indices.length) { playOrder = []; playCursor = 0; return; }
+      if (!isShuffle) {
+        playOrder = indices;
+        playCursor = anchorIdx >= 0 ? Math.max(0, indices.indexOf(anchorIdx)) : 0;
+        return;
+      }
+      const rest = shuffleArray(indices.filter(i => i !== anchorIdx));
+      playOrder = anchorIdx >= 0 ? [anchorIdx, ...rest] : rest;
+      playCursor = 0;
+    }
+
+    function syncPlayingRows() {
+      const activeId = queue[idx]?.id ?? null;
+      document.querySelectorAll(".track-row[data-track-id]").forEach(row => {
+        const isCurrent = activeId !== null && row.dataset.trackId === String(activeId);
+        row.classList.toggle("playing", isCurrent);
+        row.setAttribute("aria-selected", isCurrent ? "true" : "false");
+      });
+    }
+
     function buildTasteSeeds() {
       const pool = [...history.slice(0, 12), ...liked.slice(0, 12)];
       if (!pool.length) return [];
@@ -743,15 +794,11 @@
       const genres = ["rock", "pop", "jazz", "metal", "indie", "hip hop", "rap", "edm", "dangdut", "acoustic", "lo-fi", "r&b"];
       for (const tr of pool) {
         const text = `${tr.title || ""} ${tr.artist || ""} ${tr.genre || ""}`.toLowerCase();
-        for (const g of genres) {
-          if (text.includes(g)) counts.set(`genre:${g}`, (counts.get(`genre:${g}`) || 0) + 3);
-        }
+        for (const g of genres) if (text.includes(g)) counts.set(`genre:${g}`, (counts.get(`genre:${g}`) || 0) + 3);
         const mainArtist = String(tr.artist || "").split(",")[0].trim();
         if (mainArtist) counts.set(`artist:${mainArtist}`, (counts.get(`artist:${mainArtist}`) || 0) + 2);
       }
-      return [...counts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 2)
+      return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2)
         .map(([k]) => k.startsWith("genre:") ? `${k.slice(6)} hits 2026` : `${k.slice(7)} best songs`);
     }
 
@@ -800,7 +847,7 @@
           return;
         } catch (_) {}
       }
-      if (queue.length > 1 && token === playToken) playFromQueue((idx + 1) % queue.length, false);
+      if (queue.length > 1 && token === playToken) playFromOrderStep(1);
     };
 
     function syncPlayIcons() {
@@ -808,6 +855,7 @@
       const svg = playing ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
       document.getElementById("playIconSvg").innerHTML = svg;
       document.getElementById("npOverlayIcon").innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">${svg}</svg>`;
+      syncPlayingRows();
     }
     audio.onplay = syncPlayIcons;
     audio.onpause = syncPlayIcons;
@@ -831,7 +879,7 @@
         }
       }
     };
-    audio.onended = () => { if (queue.length) playFromQueue((idx + 1) % queue.length, false); };
+    audio.onended = () => { if (queue.length) playFromOrderStep(1); };
 
     function isLiked(id) { return liked.some(x => x.id === id); }
     function toggleLike(item) {
@@ -853,7 +901,64 @@
     function renderSidebarPlaylists() {
       document.getElementById("plList").innerHTML =
         `<div class="pl-item" onclick="openPage('library')"><div class="pl-name">${t("liked_music")}</div><div class="pl-sub">${liked.length} ${t("songs")}</div></div>` +
-        playlists.map((p, i) => `<div class="pl-item" onclick="openPlaylist(${i})"><div class="pl-name">${escapeHtml(p.name)}</div><div class="pl-sub">${p.tracks.length} ${t("songs")}</div></div>`).join("");
+        playlists.map((p, i) => `
+          <div class="pl-row">
+            <div class="pl-item" onclick="openPlaylist(${i})">
+              <div class="pl-name">${escapeHtml(p.name)}</div>
+              <div class="pl-sub">${p.tracks.length} ${t("songs")}</div>
+            </div>
+            <button type="button" class="pl-more-btn" title="Options" onclick="event.stopPropagation(); openPlaylistMenu(event, ${i})">${MORE_ICON}</button>
+          </div>`).join("");
+    }
+
+    function playPlaylistByIndex(i) {
+      const pl = playlists[i];
+      if (!pl?.tracks?.length) return toast("Playlist kosong.");
+      activePlaylistIndex = i;
+      queue = [...pl.tracks];
+      rebuildPlayOrder(0);
+      playFromQueue(0, false);
+    }
+
+    function deletePlaylistByIndex(i) {
+      const pl = playlists[i];
+      if (!pl) return;
+      openModal({
+        title: `${t("confirm_delete_pl")} "${pl.name}"?`,
+        confirmText: t("delete_playlist"),
+        contentHtml: `<div class="sub">${pl.tracks.length} ${t("songs")}</div>`,
+        onConfirm: () => {
+          playlists.splice(i, 1);
+          saveJSON("tt_playlists", playlists);
+          if (activePlaylistIndex === i) activePlaylistIndex = null;
+          else if (activePlaylistIndex !== null && activePlaylistIndex > i) activePlaylistIndex -= 1;
+          renderSidebarPlaylists();
+          if (page === "playlist" && activePlaylistIndex === null) { items = []; page = "library"; }
+          if (page === "library" || page === "playlist") renderMain();
+          toast(t("playlist_deleted"));
+        }
+      });
+    }
+
+    function openPlaylistMenu(e, i) {
+      ctxPlaylistIndex = i;
+      document.getElementById("ctxMenu").classList.remove("open");
+      const m = document.getElementById("plMenu");
+      m.style.left = `${Math.min(window.innerWidth - 196, e.clientX)}px`;
+      m.style.top = `${Math.min(window.innerHeight - 104, e.clientY)}px`;
+      m.classList.add("open");
+    }
+
+    function removeTrackFromActivePlaylist(track) {
+      if (activePlaylistIndex === null || !track) return;
+      const pl = playlists[activePlaylistIndex];
+      if (!pl) return;
+      pl.tracks = pl.tracks.filter(x => x.id !== track.id);
+      saveJSON("tt_playlists", playlists);
+      items = [...pl.tracks];
+      renderSidebarPlaylists();
+      if (page === "playlist") renderMain(pl.name);
+      toast(`Removed "${track.title}"`);
     }
 
     function trackRowHTML(it, i, source = "items", showDur = false) {
@@ -861,11 +966,19 @@
       const clickFn = source === "queue" ? `playFromQueue(${i}, false)`
         : source === "mix" ? `playMixTrack(${i})`
         : source === "artistTop" ? `playArtistTopTrack(${i})`
+        : source === "exploreTrending" ? `playExploreTrack('trending', ${i})`
+        : source === "exploreVideos" ? `playExploreTrack('videos', ${i})`
+        : source.startsWith("genre:") ? `playGenreSectionTrack('${source.slice(6)}', ${i})`
         : `playFromItems(${i})`;
-      const active = source === "queue" && i === idx;
+      const activeId = queue[idx]?.id ?? null;
+      const active = activeId !== null && String(it.id) === String(activeId);
       const dur = escapeHtml(it.duration || "--:--");
-      return `<div class="track-row ${active ? "playing" : ""}" onclick="${clickFn}">
-        <div class="thumb">${it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}">` : NOTE_ICON_SMALL}</div>
+      const thumbHtml = it.thumbnail_url
+        ? `<img src="${escapeHtml(it.thumbnail_url)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="thumb-fallback">${NOTE_ICON_SMALL}</span>`
+        : `<span class="thumb-fallback">${NOTE_ICON_SMALL}</span>`;
+
+      return `<div class="track-row ${active ? "playing" : ""}" data-track-id="${escapeHtml(it.id ?? "")}" aria-selected="${active ? "true" : "false"}" onclick="${clickFn}">
+        <div class="thumb">${thumbHtml}</div>
         <div class="meta"><div class="title">${escapeHtml(it.title)}</div><div class="sub">${renderArtistLinks(it)}${showDur ? "" : ` &middot; ${dur}`}</div></div>
         ${showDur ? `<span class="dur">${dur}</span>` : ""}
         <button class="more-btn" onclick="event.stopPropagation(); openCtx(event, JSON.parse(decodeURIComponent('${payload}')))">${MORE_ICON}</button>
@@ -890,45 +1003,95 @@
       if (invoke && (forceRefresh || mixKey !== key || !mixItems.length)) {
         try {
           const res = await invoke("get_trending_mix", { hl: lang, gl: regionGl, seedQueries: seeds });
-          if (Array.isArray(res) && res.length) {
-            mixItems = res.slice(0, MAX_MIX_TRACKS);
-            mixKey = key;
-          }
+          if (Array.isArray(res) && res.length) { mixItems = res.slice(0, MAX_MIX_TRACKS); mixKey = key; }
         } catch (_) {}
       }
       if (forceShuffle && mixItems.length) mixItems = shuffleArray(mixItems).slice(0, MAX_MIX_TRACKS);
       const slot = document.getElementById("mixSlot");
       if (slot) slot.innerHTML = renderMixGrid();
+      syncPlayingRows();
     }
 
     function playMixTrack(i) {
       if (i < 0 || i >= mixItems.length) return;
       const picked = mixItems[i];
       queue = [picked, ...mixItems.filter((_, k) => k !== i)].slice(0, MAX_MIX_TRACKS);
+      rebuildPlayOrder(0);
       playFromQueue(0, true);
+    }
+
+    async function loadExploreHub(force = false) {
+      const key = `${lang}:${regionGl}`;
+      if (!invoke) { renderMain(); return; }
+      if (!force && exploreKey === key && (exploreData.genres.length || exploreData.trending.length)) { renderMain(); return; }
+      exploreLoading = true; renderMain();
+      try {
+        const res = await invoke("get_explore_hub", { hl: lang, gl: regionGl });
+        if (res) { exploreData = res; exploreKey = key; }
+      } catch (e) { toast(`Explore error: ${e}`); }
+      exploreLoading = false;
+      if (page === "explore") renderMain();
+    }
+
+    async function openGenreDetail(index) {
+      const g = exploreData.genres?.[index];
+      if (!g) return;
+      page = "genre"; setNp(false);
+      genreDetail = { title: g.title || "Genre", sections: [] };
+      exploreLoading = true; renderMain();
+      if (invoke) {
+        try {
+          const res = await invoke("get_mood_genre_detail", {
+            browseId: g.browse_id || "FEmusic_moods_and_genres",
+            params: g.params || null, hl: lang, gl: regionGl
+          });
+          if (res) genreDetail = res;
+        } catch (e) { toast(`Genre error: ${e}`); }
+      }
+      exploreLoading = false; renderMain();
+    }
+
+    async function openBrowsePlaylist(browseId, title) {
+      if (!browseId) return;
+      activePlaylistIndex = null; items = []; page = "playlist"; setNp(false); loadingSearch = true;
+      renderMain(title || "Playlist");
+      if (invoke) {
+        try { items = await invoke("get_browse_playlist", { browseId, hl: lang, gl: regionGl }) || []; }
+        catch (e) { toast(`Playlist error: ${e}`); }
+      }
+      loadingSearch = false; renderMain(title || "Playlist");
+    }
+
+    function playExploreTrack(kind, i) {
+      const src = kind === "videos" ? exploreData.new_videos : exploreData.trending;
+      if (!src?.[i]) return;
+      queue = [...src]; rebuildPlayOrder(i); playFromQueue(i, false);
+    }
+
+    function playGenreSectionTrack(secIdxStr, i) {
+      const sec = genreDetail.sections?.[Number(secIdxStr)];
+      if (!sec?.tracks?.[i]) return;
+      queue = [...sec.tracks]; rebuildPlayOrder(i); playFromQueue(i, false);
     }
 
     async function openArtistView(name, browseId = null) {
       artistProfile = { name, browse_id: browseId, channel_url: browseId ? `https://music.youtube.com/channel/${browseId}` : null, description: "", thumbnail_url: "", top_tracks: [], albums: [] };
       setNp(false); page = "artist"; loadingSearch = true;
-      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+      syncNavActive("");
       renderMain();
-
       if (invoke) {
         try {
           const res = await invoke("get_artist_profile", { artist: name, browseId, hl: lang, gl: regionGl });
           if (res) artistProfile = res;
         } catch (e) { toast(`Profile error: ${e}`); }
       }
-      loadingSearch = false;
-      renderMain();
+      loadingSearch = false; renderMain();
     }
 
     function playArtistTopTrack(i) {
       const list = artistProfile.top_tracks || [];
       if (!list[i]) return;
-      queue = [...list];
-      playFromQueue(i, false);
+      queue = [...list]; rebuildPlayOrder(i); playFromQueue(i, false);
     }
 
     function mixHeaderControls() {
@@ -945,87 +1108,115 @@
 
       if (page === "home" || page === "playlist") {
         const heading = customTitle || document.getElementById("q").value.trim() || t("rec_title");
-        const replayList = !customTitle && !document.getElementById("q").value.trim() ? history.slice(0, 8) : items;
+        const replayList = (page === "home" && !customTitle && !document.getElementById("q").value.trim()) ? history.slice(0, 8) : items;
+        const plActions = (page === "playlist" && activePlaylistIndex !== null)
+          ? `<div class="head-actions">
+               ${replayList.length ? `<button class="pill-btn primary" onclick="playPlaylistByIndex(${activePlaylistIndex})">${t("play_playlist")}</button>` : ""}
+               <button type="button" class="slide-btn" title="Options" onclick="event.stopPropagation(); openPlaylistMenu(event, ${activePlaylistIndex})">${MORE_ICON}</button>
+             </div>`
+          : (replayList.length ? `<button class="pill-btn primary" onclick="playReplayList(0)">${t("play_all")}</button>` : "");
+
         main.innerHTML = `
-          <div class="sec-head"><h1 class="sec-title">${escapeHtml(heading)}</h1>${replayList.length ? `<button class="pill-btn primary" onclick="playReplayList(0)">${t("play_all")}</button>` : ""}</div>
-          ${loadingSearch ? `<div class="sub">${t("loading_results")}</div>` : replayList.length ? `<div class="mix-grid">${replayList.map((it, i) => trackRowHTML(it, i, "items")).join("")}</div>` : `<div class="sub">${t("history_empty")}</div>`}
+          <div class="sec-head"><h1 class="sec-title">${escapeHtml(heading)}</h1>${plActions}</div>
+          ${loadingSearch ? `<div class="sub">${t("loading_results")}</div>` : replayList.length ? `<div class="mix-grid">${replayList.map((it, i) => trackRowHTML(it, i, "items")).join("")}</div>` : `<div class="sub">${page === "playlist" ? t("no_results") : t("history_empty")}</div>`}
           <div class="sec-head" style="margin-top:26px;"><h2 class="sub-head" style="margin:0;">${t("mix_title")}</h2>${mixHeaderControls()}</div>
           <div id="mixSlot">${renderMixGrid()}</div>`;
+      } else if (page === "explore") {
+        const genresHtml = exploreData.genres?.length
+          ? `<div class="genre-grid">${exploreData.genres.map((g, i) => `<button type="button" class="genre-chip" onclick="openGenreDetail(${i})">${escapeHtml(g.title)}</button>`).join("")}</div>`
+          : `<div class="sub">${exploreLoading ? t("loading_results") : t("no_results")}</div>`;
+        const trendingHtml = exploreData.trending?.length
+          ? `<div class="trending-grid">${exploreData.trending.map((tr, i) => `<div class="rank-row"><span class="rank-num">${tr.rank || i + 1}</span>${trackRowHTML(tr, i, "exploreTrending", true)}</div>`).join("")}</div>`
+          : `<div class="sub">${exploreLoading ? t("loading_results") : t("no_results")}</div>`;
+        const videosHtml = exploreData.new_videos?.length
+          ? `<div class="mix-grid">${exploreData.new_videos.map((v, i) => trackRowHTML(v, i, "exploreVideos", true)).join("")}</div>`
+          : "";
+        main.innerHTML = `
+          <div class="sec-head"><h1 class="sec-title">${t("nav_explore")}</h1><button type="button" class="pill-btn" onclick="loadExploreHub(true)">${t("refresh")}</button></div>
+          <h2 class="sub-head" style="margin-top:8px;">${t("genres_title")}</h2>${genresHtml}
+          <h2 class="sub-head">${t("trending_title")}</h2>${trendingHtml}
+          ${videosHtml ? `<h2 class="sub-head">${t("videos_title")}</h2>${videosHtml}` : ""}`;
+      } else if (page === "genre") {
+        const secsHtml = exploreLoading ? `<div class="sub">${t("loading_results")}</div>` : genreDetail.sections?.length
+          ? genreDetail.sections.map((sec, sIdx) => {
+              if (sec.kind === "playlists" && sec.playlists?.length) {
+                return `<h2 class="sub-head">${escapeHtml(sec.title)}</h2><div class="album-grid">${sec.playlists.map(pl => {
+                  const encId = encodeURIComponent(pl.browse_id || "");
+                  const encTitle = encodeURIComponent(pl.title || "");
+                  const cover = pl.cover ? `<img src="${escapeHtml(pl.cover)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+                  return `<div class="album-card" onclick="openBrowsePlaylist(decodeURIComponent('${encId}'), decodeURIComponent('${encTitle}'))">
+                    <div class="album-cover">${cover}<span class="thumb-fallback">${NOTE_ICON_LARGE}</span></div>
+                    <div class="album-title">${escapeHtml(pl.title)}</div>
+                    ${pl.subtitle ? `<div class="sub">${escapeHtml(pl.subtitle)}</div>` : ""}
+                  </div>`;
+                }).join("")}</div>`;
+              }
+              return `<h2 class="sub-head">${escapeHtml(sec.title)}</h2><div class="mix-grid">${(sec.tracks || []).map((tr, i) => trackRowHTML(tr, i, `genre:${sIdx}`, true)).join("")}</div>`;
+            }).join("")
+          : `<div class="sub">${t("no_results")}</div>`;
+        main.innerHTML = `<div class="sec-head"><h1 class="sec-title">${escapeHtml(genreDetail.title || "Genre")}</h1><button type="button" class="pill-btn" onclick="openPage('explore')">${t("back")}</button></div>${secsHtml}`;
       } else if (page === "artist") {
         const p = artistProfile;
-        const avatar = p.thumbnail_url ? `<img class="artist-avatar" src="${escapeHtml(p.thumbnail_url)}">` : `<div class="artist-avatar">${escapeHtml((p.name || "?").slice(0,1).toUpperCase())}</div>`;
+        const avatar = p.thumbnail_url ? `<img class="artist-avatar" src="${escapeHtml(p.thumbnail_url)}" referrerpolicy="no-referrer" onerror="this.remove()">` : `<div class="artist-avatar">${escapeHtml((p.name || "?").slice(0,1).toUpperCase())}</div>`;
         const ytBtn = p.channel_url ? `<a class="pill-btn" href="${escapeHtml(p.channel_url)}" target="_blank" rel="noreferrer">${t("open_ytm")}</a>` : "";
         main.innerHTML = `
           <div class="artist-hero">
             ${p.thumbnail_url ? `<div class="artist-hero-bg" style="background-image:url('${escapeHtml(p.thumbnail_url)}')"></div>` : ""}
             ${avatar}
             <div class="artist-meta">
-              <div class="sub">YT Music Artist</div>
-              <h1 class="artist-name">${escapeHtml(p.name)}</h1>
+              <div class="sub">YT Music Artist</div><h1 class="artist-name">${escapeHtml(p.name)}</h1>
               ${p.description ? `<p class="artist-bio">${escapeHtml(p.description)}</p>` : ""}
-              <div class="artist-actions">
-                ${p.top_tracks?.length ? `<button class="pill-btn primary" onclick="playArtistTopTrack(0)">${t("play_all")}</button>` : ""}
-                ${ytBtn}
-                <button class="pill-btn" onclick="openPage('home')">Back</button>
-              </div>
+              <div class="artist-actions">${p.top_tracks?.length ? `<button class="pill-btn primary" onclick="playArtistTopTrack(0)">${t("play_all")}</button>` : ""}${ytBtn}<button class="pill-btn" onclick="openPage('home')">${t("back")}</button></div>
             </div>
           </div>
           <h2 class="sub-head" style="margin-top:0;">Top songs</h2>
           ${loadingSearch ? `<div class="sub">${t("loading_results")}</div>` : p.top_tracks?.length ? `<div class="mix-grid">${p.top_tracks.map((it, i) => trackRowHTML(it, i, "artistTop", true)).join("")}</div>` : `<div class="sub">${t("no_results")}</div>`}
-          ${p.albums?.length ? `<h2 class="sub-head">Albums</h2><div class="album-grid">${p.albums.map(a => `<div class="album-card" onclick="openArtistView('${escapeHtml(p.name)}','${escapeHtml(a.browse_id||"")}')"><div class="album-cover">${a.cover ? `<img src="${escapeHtml(a.cover)}">` : NOTE_ICON_LARGE}</div><div class="album-title">${escapeHtml(a.name)}</div></div>`).join("")}</div>` : ""}`;
-      } else if (page === "explore") {
-        main.innerHTML = `<div class="sec-head"><h1 class="sec-title">${t("nav_explore")}</h1>${mixHeaderControls()}</div><div id="mixSlot">${renderMixGrid()}</div>`;
+          ${p.albums?.length ? `<h2 class="sub-head">Albums</h2><div class="album-grid">${p.albums.map(a => {
+            const aName = encodeURIComponent(p.name || ""), aId = encodeURIComponent(a.browse_id || "");
+            const aCover = a.cover ? `<img src="${escapeHtml(a.cover)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+            return `<div class="album-card" onclick="openArtistView(decodeURIComponent('${aName}'), decodeURIComponent('${aId}') || null)"><div class="album-cover">${aCover}<span class="thumb-fallback">${NOTE_ICON_LARGE}</span></div><div class="album-title">${escapeHtml(a.name)}</div></div>`;
+          }).join("")}</div>` : ""}`;
       } else if (page === "library") {
         const tabs = ["Playlist","Liked","History"];
-        const list = libFilter === "Liked" ? liked : libFilter === "History" ? history : playlists.flatMap(p => p.tracks);
-        main.innerHTML = `
-          <div class="sec-head"><h1 class="sec-title">${t("nav_library")}</h1></div>
-          <div class="moods">${tabs.map(tb => `<button class="mood ${libFilter===tb?"active":""}" onclick="setLibFilter('${tb}')">${tb}</button>`).join("")}</div>
-          <div class="mix-grid">${list.length ? list.map((it, i) => trackRowHTML(it, i, "items")).join("") : `<div class="sub">${t("no_results")}</div>`}</div>`;
+        const list = libFilter === "Liked" ? liked : libFilter === "History" ? history : playlists.flatMap(pl => pl.tracks);
+        const plCards = (libFilter === "Playlist" && playlists.length)
+          ? `<div class="album-grid" style="margin-bottom:20px;">${playlists.map((pl, i) => `
+              <div class="album-card" onclick="openPlaylist(${i})">
+                <div class="album-cover"><span class="thumb-fallback">${NOTE_ICON_LARGE}</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <div class="album-title">${escapeHtml(pl.name)}</div>
+                  <button type="button" class="pl-more-btn" style="opacity:1;margin-right:0;" onclick="event.stopPropagation(); openPlaylistMenu(event, ${i})">${MORE_ICON}</button>
+                </div>
+                <div class="sub">${pl.tracks.length} ${t("songs")}</div>
+              </div>`).join("")}</div>`
+          : "";
+        main.innerHTML = `<div class="sec-head"><h1 class="sec-title">${t("nav_library")}</h1></div><div class="moods">${tabs.map(tb => `<button class="mood ${libFilter===tb?"active":""}" onclick="setLibFilter('${tb}')">${tb}</button>`).join("")}</div>${plCards}<div class="mix-grid">${list.length ? list.map((it, i) => trackRowHTML(it, i, "items")).join("") : (libFilter === "Playlist" && playlists.length ? "" : `<div class="sub">${t("no_results")}</div>`)}</div>`;
       } else if (page === "settings") {
         const hex = rgbToHex(rgb.r, rgb.g, rgb.b).toUpperCase();
         main.innerHTML = `
           <div class="sec-head"><h1 class="sec-title">${t("set_title")}</h1></div>
           <div class="settings-list">
-            <div class="setting-row">
-              <div><div class="setting-label">${t("set_lang")}</div><div class="setting-desc">${t("set_lang_desc")} (${regionGl})</div></div>
-              <select class="setting-select" id="langSelect">
-                <option value="id" ${lang==="id"?"selected":""}>Bahasa Indonesia</option>
-                <option value="en" ${lang==="en"?"selected":""}>English</option>
-              </select>
+            <div class="setting-row"><div><div class="setting-label">${t("set_lang")}</div><div class="setting-desc">${t("set_lang_desc")} (${regionGl})</div></div>
+              <select class="setting-select" id="langSelect"><option value="id" ${lang==="id"?"selected":""}>Bahasa Indonesia</option><option value="en" ${lang==="en"?"selected":""}>English</option></select>
             </div>
-            <div class="setting-row">
-              <div><div class="setting-label">${t("set_theme")}</div><div class="setting-desc">${t("set_theme_desc")}</div></div>
-              <div class="seg-ctrl">
-                <button class="seg-btn ${theme==="dark"?"active":""}" onclick="setTheme('dark')">${t("dark")}</button>
-                <button class="seg-btn ${theme==="light"?"active":""}" onclick="setTheme('light')">${t("light")}</button>
-              </div>
+            <div class="setting-row"><div><div class="setting-label">${t("set_theme")}</div><div class="setting-desc">${t("set_theme_desc")}</div></div>
+              <div class="seg-ctrl"><button class="seg-btn ${theme==="dark"?"active":""}" onclick="setTheme('dark')">${t("dark")}</button><button class="seg-btn ${theme==="light"?"active":""}" onclick="setTheme('light')">${t("light")}</button></div>
             </div>
             <div class="accent-block">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <div><div class="setting-label">${t("set_accent")}</div><div class="setting-desc">${t("set_accent_desc")}</div></div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <label class="swatch-picker"><input id="colorPicker" type="color" value="${hex.toLowerCase()}" oninput="setHexColor(this.value)" /></label>
-                  <button class="pill-btn" onclick="resetColor()">${t("reset")}</button>
-                </div>
+                <div style="display:flex;align-items:center;gap:8px;"><label class="swatch-picker"><input id="colorPicker" type="color" value="${hex.toLowerCase()}" oninput="setHexColor(this.value)" /></label><button class="pill-btn" onclick="resetColor()">${t("reset")}</button></div>
               </div>
               <div class="wheel-wrap">
                 <canvas id="colorWheel" class="wheel-canvas" width="296" height="296"></canvas>
-                <div class="wheel-meta">
-                  <div class="hex-label">${t("hex_label")}</div>
-                  <div class="hex-input-wrap">
-                    <span class="hex-prefix">#</span>
-                    <input id="hexInput" class="hex-input" maxlength="7" value="${hex.slice(1)}" spellcheck="false" oninput="onHexInput(this.value)" onblur="syncAccentControls()" />
-                    <span class="hex-dot"></span>
-                  </div>
-                  <div class="hex-hint">${t("hex_hint")}</div>
-                </div>
+                <div class="wheel-meta"><div class="hex-label">${t("hex_label")}</div><div class="hex-input-wrap"><span class="hex-prefix">#</span><input id="hexInput" class="hex-input" maxlength="7" value="${hex.slice(1)}" spellcheck="false" oninput="onHexInput(this.value)" onblur="syncAccentControls()" /><span class="hex-dot"></span></div><div class="hex-hint">${t("hex_hint")}</div></div>
               </div>
             </div>
           </div>`;
-        document.getElementById("langSelect").onchange = e => { lang = e.target.value; regionGl = detectRegionGl(lang); localStorage.setItem("tt_lang", lang); applyTranslations(); loadTrendingMix(false, true); renderMain(); };
+        document.getElementById("langSelect").onchange = e => { lang = e.target.value; regionGl = detectRegionGl(lang); localStorage.setItem("tt_lang", lang); applyTranslations(); loadTrendingMix(false, true); loadExploreHub(true); renderMain(); };
         bindColorWheel(); drawColorWheel();
       }
+      syncPlayingRows();
     }
 
     function parseLrc(raw) {
@@ -1034,58 +1225,35 @@
         return m && m[3].trim() ? { time: parseInt(m[1],10)*60 + parseFloat(m[2]), text: m[3].trim() } : null;
       }).filter(Boolean);
     }
-
-    function shuffleUpNext() {
-      const cur = queue[idx];
-      if (!cur) return;
-      queue = [cur, ...shuffleArray(queue.filter((_, i) => i !== idx))];
-      idx = 0;
-      renderNpTab();
-    }
+    function shuffleUpNext() { if (!queue.length) return; isShuffle = !isShuffle; rebuildPlayOrder(idx); toast(isShuffle ? "Shuffle ON (urutan daftar tetap)" : "Shuffle OFF"); renderNpTab(); }
+    function playFromOrderStep(step) { if (!playOrder.length) return; playCursor = (playCursor + step + playOrder.length) % playOrder.length; playFromQueue(playOrder[playCursor], false); }
 
     async function renderNpTab() {
-      const body = document.getElementById("npBody");
-      const cur = queue[idx];
+      const body = document.getElementById("npBody"), cur = queue[idx];
       if (npTab === "next") {
-        const up = queue.filter((_, i) => i !== idx);
-        const bar = up.length
-          ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-               <span class="sub">${up.length} ${t("songs")}</span>
-               <button type="button" class="mini-chip" onclick="shuffleUpNext()">${t("shuffle_queue")}</button>
-             </div>`
-          : "";
-        body.innerHTML = bar + (up.length ? up.map(it => trackRowHTML(it, queue.indexOf(it), "queue", true)).join("") : `<div class="sub">${t("no_results")}</div>`);
+        const bar = queue.length ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="sub">${queue.length} ${t("songs")}</span><button type="button" class="mini-chip ${isShuffle ? "active" : ""}" onclick="shuffleUpNext()">${t("shuffle_queue")}</button></div>` : "";
+        body.innerHTML = bar + (queue.length ? queue.map((it, i) => trackRowHTML(it, i, "queue", true)).join("") : `<div class="sub">${t("no_results")}</div>`);
+        syncPlayingRows();
       } else if (npTab === "lyrics") {
         if (!cur) return;
         const key = `${cur.artist}::${cur.title}`;
         let payload = lyricsCache.get(key);
         if (!payload && invoke) {
           body.innerHTML = `<div class="sub">Loading lyrics...</div>`;
-          try {
-            payload = await invoke("get_lyrics", { title: cur.title, artist: cur.artist });
-            setCappedCache(lyricsCache, key, payload, MAX_LYRICS_CACHE);
-          }
+          try { payload = await invoke("get_lyrics", { title: cur.title, artist: cur.artist }); setCappedCache(lyricsCache, key, payload, MAX_LYRICS_CACHE); }
           catch (_) { body.innerHTML = `<div class="sub">No lyrics found.</div>`; return; }
         }
-        if (payload?.synced) {
-          parsedLyrics = parseLrc(payload.synced);
-          lastActiveLyric = -1;
-          body.innerHTML = parsedLyrics.map(l => `<div class="lyric-line" onclick="audio.currentTime=${l.time}">${escapeHtml(l.text)}</div>`).join("");
-        } else if (payload?.plain) {
-          parsedLyrics = []; lastActiveLyric = -1; body.innerHTML = `<div class="lyric-plain">${escapeHtml(payload.plain)}</div>`;
-        } else body.innerHTML = `<div class="sub">No lyrics available.</div>`;
+        if (payload?.synced) { parsedLyrics = parseLrc(payload.synced); lastActiveLyric = -1; body.innerHTML = parsedLyrics.map(l => `<div class="lyric-line" onclick="audio.currentTime=${l.time}">${escapeHtml(l.text)}</div>`).join(""); }
+        else if (payload?.plain) { parsedLyrics = []; lastActiveLyric = -1; body.innerHTML = `<div class="lyric-plain">${escapeHtml(payload.plain)}</div>`; }
+        else body.innerHTML = `<div class="sub">No lyrics available.</div>`;
       } else {
         const rel = queue.filter((_, i) => i !== idx);
         body.innerHTML = rel.length ? rel.map(it => trackRowHTML(it, queue.indexOf(it), "queue", true)).join("") : `<div class="sub">${t("no_results")}</div>`;
+        syncPlayingRows();
       }
     }
 
-    function setNp(open) {
-      if (!hasStartedPlayer && open) return;
-      npOpen = open;
-      document.getElementById("npView").classList.toggle("open", open);
-      if (open) renderNpTab();
-    }
+    function setNp(open) { if (!hasStartedPlayer && open) return; npOpen = open; document.getElementById("npView").classList.toggle("open", open); if (open) renderNpTab(); }
 
     async function populateUpNext(track) {
       if (!invoke || !track?.id) return;
@@ -1094,37 +1262,28 @@
         if (Array.isArray(recs) && recs.length) {
           const active = queue[idx] || track;
           queue = [active, ...recs.filter(x => x.id !== active.id).slice(0, 18)];
-          idx = 0;
+          idx = 0; rebuildPlayOrder(0);
           if (npOpen && npTab === "next") renderNpTab();
-        } else {
-          toast("Up Next dari YT Music kosong");
+          syncPlayingRows();
         }
-      } catch (e) {
-        toast(`Up Next error: ${e}`);
-      }
+      } catch (e) { toast(`Up Next error: ${e}`); }
     }
 
     async function playFromQueue(i, rebuildUpNext = false) {
       if (!queue[i]) return;
-      const myToken = ++playToken;
-      idx = i;
-      const it = queue[i];
-      delete it._retried;
-      parsedLyrics = [];
-      lastActiveLyric = -1;
-      hasStartedPlayer = true;
-      appShell.classList.add("has-player");
-      recordHistory(it);
-
+      const myToken = ++playToken; idx = i;
+      const posInOrder = playOrder.indexOf(i);
+      if (posInOrder !== -1) playCursor = posInOrder; else rebuildPlayOrder(i);
+      const it = queue[i]; delete it._retried; parsedLyrics = []; lastActiveLyric = -1;
+      hasStartedPlayer = true; appShell.classList.add("has-player"); recordHistory(it);
       document.getElementById("pTitle").textContent = it.title;
       document.getElementById("pArtist").innerHTML = renderArtistLinks(it);
-      document.getElementById("pThumb").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}">` : NOTE_ICON_MED;
+      document.getElementById("pThumb").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}" referrerpolicy="no-referrer" onerror="this.remove()"><span class="thumb-fallback">${NOTE_ICON_MED}</span>` : `<span class="thumb-fallback">${NOTE_ICON_MED}</span>`;
       document.getElementById("npTitle").textContent = it.title;
       document.getElementById("npArtist").innerHTML = renderArtistLinks(it);
-      document.getElementById("npArt").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}">` : NOTE_ICON_LARGE;
+      document.getElementById("npArt").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}" referrerpolicy="no-referrer" onerror="this.remove()">` : NOTE_ICON_LARGE;
       document.getElementById("npBackdrop").style.backgroundImage = it.thumbnail_url ? `url("${escapeHtml(it.thumbnail_url)}")` : "none";
-      updateLikeButtons(); setNp(true);
-
+      updateLikeButtons(); syncPlayingRows(); setNp(true);
       if (invoke && it.id) {
         try {
           const url = await resolveStreamUrl(it.id, false);
@@ -1136,35 +1295,59 @@
       syncPlayIcons();
     }
 
-    function getCurrentList() {
-      return (!document.getElementById("q").value.trim() && page === "home") ? history.slice(0, 8) : items;
-    }
-    function playReplayList(i) { const list = getCurrentList(); if (!list[i]) return; queue = [...list]; playFromQueue(i, true); }
-    function playFromItems(i) { const list = getCurrentList(); if (!list[i]) return; queue = [list[i]]; playFromQueue(0, true); }
-    function playDirect(it) { queue = [it]; playFromQueue(0, true); }
+    function getCurrentList() { return (!document.getElementById("q").value.trim() && page === "home") ? history.slice(0, 8) : items; }
+    function playReplayList(i) { const list = getCurrentList(); if (!list[i]) return; queue = [...list]; rebuildPlayOrder(i); playFromQueue(i, true); }
+    function playFromItems(i) { const list = getCurrentList(); if (!list[i]) return; queue = [list[i]]; rebuildPlayOrder(0); playFromQueue(0, true); }
+    function playDirect(it) { queue = [it]; rebuildPlayOrder(0); playFromQueue(0, true); }
 
     async function runSearch() {
       const q = document.getElementById("q").value.trim();
       document.getElementById("suggestMenu").classList.remove("open");
-      setNp(false); page = "home";
-      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.page === "home"));
+      setNp(false); page = "home"; activePlaylistIndex = null; syncNavActive("home");
       if (!q) { items = []; renderMain(); return; }
       loadingSearch = true; renderMain();
       if (invoke) {
         try { items = await invoke("search_media", { query: q, mode: "Music", hl: lang, gl: regionGl }) || []; }
-        catch (_) { items = []; }
+        catch (e) { items = []; toast(String(e)); }
       }
       loadingSearch = false; renderMain();
     }
 
-    function saveToPlaylist(track) {
-      if (!track || !playlists.length) return toast("Create a playlist first.");
-      const choice = prompt("Save to:\n" + playlists.map(p => `- ${p.name}`).join("\n"));
-      const target = playlists.find(p => p.name.toLowerCase() === choice?.trim().toLowerCase());
-      if (target && !target.tracks.some(x => x.id === track.id)) {
-        target.tracks.push(track); saveJSON("tt_playlists", playlists); renderSidebarPlaylists(); toast(`Saved to ${target.name}`);
-      }
+    function openModal({ title, contentHtml, confirmText = "Save", showConfirm = true, onMount, onConfirm }) {
+      const backdrop = document.getElementById("modalBackdrop"), titleEl = document.getElementById("modalTitle"), bodyEl = document.getElementById("modalBody"), cancelBtn = document.getElementById("modalCancel"), confirmBtn = document.getElementById("modalConfirm");
+      titleEl.textContent = title; bodyEl.innerHTML = contentHtml; confirmBtn.textContent = confirmText; confirmBtn.style.display = showConfirm ? "" : "none";
+      const close = () => { backdrop.classList.remove("open"); backdrop.setAttribute("aria-hidden", "true"); document.removeEventListener("keydown", onKey); };
+      const onKey = e => { if (e.key === "Escape") close(); if (e.key === "Enter" && showConfirm && document.activeElement?.tagName === "INPUT") { e.preventDefault(); confirmBtn.click(); } };
+      cancelBtn.onclick = close; backdrop.onclick = e => { if (e.target === backdrop) close(); }; confirmBtn.onclick = () => { if (onConfirm?.() !== false) close(); };
+      document.addEventListener("keydown", onKey); backdrop.classList.add("open"); backdrop.setAttribute("aria-hidden", "false"); onMount?.(bodyEl, close);
     }
+
+    function saveToPlaylist(track) {
+      if (!track) return;
+      if (!playlists.length) return toast("Create a playlist first.");
+      openModal({
+        title: t("ctx_save"), showConfirm: false,
+        contentHtml: `<div class="modal-list">${playlists.map((p, i) => `<button type="button" class="modal-choice" data-pl-idx="${i}"><span>${escapeHtml(p.name)}</span><span class="sub">${p.tracks.length} ${t("songs")}</span></button>`).join("")}</div>`,
+        onMount: (body, close) => {
+          body.querySelectorAll("[data-pl-idx]").forEach(btn => {
+            btn.onclick = () => {
+              const plIdx = Number(btn.dataset.plIdx), target = playlists[plIdx];
+              if (!target) return;
+              if (!target.tracks.some(x => x.id === track.id)) {
+                target.tracks.push(track); saveJSON("tt_playlists", playlists); renderSidebarPlaylists();
+                if (page === "library" || (page === "playlist" && activePlaylistIndex === plIdx)) {
+                  if (page === "playlist") items = [...target.tracks];
+                  renderMain(page === "playlist" ? target.name : undefined);
+                }
+                toast(`Saved to ${target.name}`);
+              } else toast(`Already in ${target.name}`);
+              close();
+            };
+          });
+        }
+      });
+    }
+
     async function downloadTrack(track) {
       if (!track || !invoke) return;
       toast(`Downloading ${track.title}...`);
@@ -1172,8 +1355,25 @@
       catch (e) { toast(`Failed: ${e}`); }
     }
 
-    window.openPage = p => { page = p; setNp(false); document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.page === p)); renderMain(); if (p === "home" || p === "explore") loadTrendingMix(false, false); };
-    window.openPlaylist = i => { const pl = playlists[i]; if (!pl) return; items = [...pl.tracks]; page = "playlist"; setNp(false); renderMain(pl.name); };
+    function syncNavActive(targetPage) {
+      document.querySelectorAll(".nav-item, .m-nav-btn").forEach(b => b.classList.toggle("active", b.dataset.page === targetPage));
+    }
+
+    window.openPage = p => {
+      page = p; setNp(false);
+      if (p !== "playlist") activePlaylistIndex = null;
+      syncNavActive(p); renderMain();
+      if (p === "home") loadTrendingMix(false, false);
+      if (p === "explore") { loadExploreHub(false); loadTrendingMix(false, false); }
+    };
+    window.openPlaylist = i => { const pl = playlists[i]; if (!pl) return; activePlaylistIndex = i; items = [...pl.tracks]; page = "playlist"; setNp(false); renderMain(pl.name); };
+    window.openPlaylistMenu = openPlaylistMenu;
+    window.playPlaylistByIndex = playPlaylistByIndex;
+    window.openExploreHub = loadExploreHub;
+    window.openGenreDetail = openGenreDetail;
+    window.openBrowsePlaylist = openBrowsePlaylist;
+    window.playExploreTrack = playExploreTrack;
+    window.playGenreSectionTrack = playGenreSectionTrack;
     window.openArtistView = openArtistView;
     window.playArtistTopTrack = playArtistTopTrack;
     window.shuffleUpNext = shuffleUpNext;
@@ -1189,7 +1389,14 @@
     window.playDirect = playDirect;
     window.playMixTrack = playMixTrack;
     window.loadTrendingMix = loadTrendingMix;
-    window.openCtx = (e, it) => { ctxTrack = it; const m = document.getElementById("ctxMenu"); m.style.left = `${Math.min(window.innerWidth-210,e.clientX)}px`; m.style.top = `${Math.min(window.innerHeight-190,e.clientY)}px`; m.classList.add("open"); };
+    window.openCtx = (e, it) => {
+      ctxTrack = it; document.getElementById("plMenu").classList.remove("open");
+      document.getElementById("ctxRemovePl").style.display = (page === "playlist" && activePlaylistIndex !== null) ? "" : "none";
+      const m = document.getElementById("ctxMenu");
+      m.style.left = `${Math.min(window.innerWidth - 210, e.clientX)}px`;
+      m.style.top = `${Math.min(window.innerHeight - 230, e.clientY)}px`;
+      m.classList.add("open");
+    };
 
     const qInput = document.getElementById("q"), sugMenu = document.getElementById("suggestMenu");
     qInput.oninput = () => {
@@ -1201,10 +1408,13 @@
           try {
             const res = await invoke("search_media", { query: v, mode: "Music", hl: lang, gl: regionGl });
             if (!res?.length) return;
-            sugMenu.innerHTML = res.slice(0, 6).map(x => `<div class="suggest-item" onclick="playDirect(JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify(x))}')))">
-              ${x.thumbnail_url ? `<img class="sug-thumb" src="${escapeHtml(x.thumbnail_url)}">` : `<div class="sug-thumb"></div>`}
-              <div class="meta"><div class="title">${escapeHtml(x.title)}</div><div class="sub">${escapeHtml(x.artist)} &middot; ${escapeHtml(x.duration || "--:--")}</div></div>
-            </div>`).join("");
+            sugMenu.innerHTML = res.slice(0, 6).map(x => {
+              const payload = encodeURIComponent(JSON.stringify(x));
+              return `<div class="suggest-item" onclick="playDirect(JSON.parse(decodeURIComponent('${payload}')))">
+                ${x.thumbnail_url ? `<img class="sug-thumb" src="${escapeHtml(x.thumbnail_url)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : `<div class="sug-thumb"></div>`}
+                <div class="meta"><div class="title">${escapeHtml(x.title)}</div><div class="sub">${escapeHtml(x.artist)} &middot; ${escapeHtml(x.duration || "--:--")}</div></div>
+              </div>`;
+            }).join("");
             sugMenu.classList.add("open");
           } catch (_) {}
         }, 280);
@@ -1213,28 +1423,41 @@
     document.addEventListener("click", e => {
       if (!e.target.closest(".search-wrap")) sugMenu.classList.remove("open");
       if (!e.target.closest("#ctxMenu") && !e.target.closest(".more-btn")) document.getElementById("ctxMenu").classList.remove("open");
+      if (!e.target.closest("#plMenu") && !e.target.closest(".pl-more-btn")) document.getElementById("plMenu").classList.remove("open");
     });
 
-    document.querySelectorAll(".nav-item").forEach(b => b.onclick = () => openPage(b.dataset.page));
+    document.querySelectorAll(".nav-item, .m-nav-btn").forEach(b => b.onclick = () => openPage(b.dataset.page));
     qInput.addEventListener("keydown", e => { if (e.key === "Enter") runSearch(); });
-    document.getElementById("playerBar").addEventListener("click", e => {
-      if (!hasStartedPlayer || e.target.closest("button, input, .bar-prog, .artist-link")) return;
-      setNp(!npOpen);
-    });
+    document.getElementById("playerBar").addEventListener("click", e => { if (!hasStartedPlayer || e.target.closest("button, input, .bar-prog, .artist-link")) return; setNp(!npOpen); });
     const togglePlay = () => { if (!queue.length) return getCurrentList().length ? playReplayList(0) : null; if (audio.paused) audio.play(); else audio.pause(); };
     document.getElementById("btnPlay").onclick = togglePlay;
     document.getElementById("npArtWrap").onclick = togglePlay;
-    document.getElementById("btnPrev").onclick = () => { if (queue.length) playFromQueue((idx - 1 + queue.length) % queue.length, false); };
-    document.getElementById("btnNext").onclick = () => { if (queue.length) playFromQueue((idx + 1) % queue.length, false); };
+    document.getElementById("btnPrev").onclick = () => { if (queue.length) playFromOrderStep(-1); };
+    document.getElementById("btnNext").onclick = () => { if (queue.length) playFromOrderStep(1); };
     document.getElementById("btnLike").onclick = () => toggleLike(queue[idx]);
     document.getElementById("npLikeBtn").onclick = () => toggleLike(queue[idx]);
     document.getElementById("npSaveBtn").onclick = () => saveToPlaylist(queue[idx]);
     document.getElementById("npDlBtn").onclick = () => downloadTrack(queue[idx]);
-    document.getElementById("ctxPlayNext").onclick = () => { if (!ctxTrack) return; queue.splice(Math.max(0, idx+1), 0, ctxTrack); toast(`Next: ${ctxTrack.title}`); };
+    document.getElementById("ctxPlayNext").onclick = () => { if (!ctxTrack) return; queue.splice(Math.max(0, idx + 1), 0, ctxTrack); rebuildPlayOrder(idx); if (npOpen && npTab === "next") renderNpTab(); toast(`Next: ${ctxTrack.title}`); };
     document.getElementById("ctxSavePl").onclick = () => saveToPlaylist(ctxTrack);
+    document.getElementById("ctxRemovePl").onclick = () => removeTrackFromActivePlaylist(ctxTrack);
     document.getElementById("ctxDownload").onclick = () => downloadTrack(ctxTrack);
     document.getElementById("ctxShare").onclick = () => { navigator.clipboard?.writeText(`${ctxTrack?.artist||""} - ${ctxTrack?.title||""}`); toast("Copied"); };
-    document.getElementById("btnNewPl").onclick = () => { const name = prompt("New playlist name:"); if (!name?.trim()) return; playlists.push({ name: name.trim(), tracks: [] }); saveJSON("tt_playlists", playlists); renderSidebarPlaylists(); };
+    document.getElementById("plCtxPlay").onclick = () => { document.getElementById("plMenu").classList.remove("open"); if (ctxPlaylistIndex !== null) playPlaylistByIndex(ctxPlaylistIndex); };
+    document.getElementById("plCtxDelete").onclick = () => { document.getElementById("plMenu").classList.remove("open"); if (ctxPlaylistIndex !== null) deletePlaylistByIndex(ctxPlaylistIndex); };
+    document.getElementById("btnNewPl").onclick = () => {
+      openModal({
+        title: t("new_playlist").replace(/^\+\s*/, ""), confirmText: t("create"),
+        contentHtml: `<input id="plNameInput" class="modal-input" type="text" maxlength="60" placeholder="Playlist name..." autocomplete="off" />`,
+        onMount: body => { const inp = body.querySelector("#plNameInput"); setTimeout(() => inp?.focus(), 20); },
+        onConfirm: () => {
+          const name = document.getElementById("plNameInput")?.value.trim();
+          if (!name) { toast("Playlist name cannot be empty."); return false; }
+          playlists.push({ name, tracks: [] }); saveJSON("tt_playlists", playlists); renderSidebarPlaylists();
+          if (page === "library") renderMain(); toast(`Created "${name}"`);
+        }
+      });
+    };
     document.querySelectorAll(".np-tab").forEach(btn => { btn.onclick = () => { npTab = btn.dataset.tab; document.querySelectorAll(".np-tab").forEach(b => b.classList.toggle("active", b === btn)); renderNpTab(); }; });
     document.getElementById("progBar").onclick = e => { if (!audio.duration) return; const r = e.currentTarget.getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration; };
 
