@@ -735,6 +735,7 @@
     let parsedLyrics = [], lastActiveLyric = -1, lyricsCache = new Map(), ctxTrack = null, suggestTimer = null, lastVol = 0.8;
     let liked = loadJSON("tt_liked", []), playlists = loadJSON("tt_playlists", []), history = loadJSON("tt_history", []);
     let playToken = 0;
+    let isSwitchingTrack = false;
     const streamCache = new Map();
     const STREAM_TTL_MS = 1000 * 60 * 10;
 
@@ -764,6 +765,17 @@
     };
     const escapeHtml = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const shuffleArray = arr => { const c = [...arr]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [c[i],c[j]] = [c[j],c[i]]; } return c; };
+
+    function pauseAndResetAudio() {
+      isSwitchingTrack = true;
+      audio.pause();
+      try { audio.currentTime = 0; } catch (_) {}
+      audio.removeAttribute("src");
+      audio.load();
+      document.getElementById("progFill").style.width = "0%";
+      document.getElementById("timeTxt").textContent = "0:00 / 0:00";
+      setTimeout(() => { isSwitchingTrack = false; }, 50);
+    }
 
     function rebuildPlayOrder(anchorIdx = idx) {
       const indices = queue.map((_, i) => i);
@@ -835,6 +847,7 @@
     }
 
     audio.onerror = async () => {
+      if (isSwitchingTrack) return;
       const cur = queue[idx];
       if (!cur?.id || !invoke) return;
       const token = playToken;
@@ -842,16 +855,16 @@
         cur._retried = true;
         try {
           const fresh = await resolveStreamUrl(cur.id, true);
-          if (token !== playToken) return;
+          if (token !== playToken || isSwitchingTrack) return;
           audio.src = fresh; audio.load(); await audio.play();
           return;
         } catch (_) {}
       }
-      if (queue.length > 1 && token === playToken) playFromOrderStep(1);
+      if (queue.length > 1 && token === playToken && !isSwitchingTrack) playFromOrderStep(1);
     };
 
     function syncPlayIcons() {
-      const playing = !audio.paused && !!audio.src;
+      const playing = !audio.paused && !!audio.getAttribute("src");
       const svg = playing ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
       document.getElementById("playIconSvg").innerHTML = svg;
       document.getElementById("npOverlayIcon").innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">${svg}</svg>`;
@@ -860,7 +873,7 @@
     audio.onplay = syncPlayIcons;
     audio.onpause = syncPlayIcons;
     audio.ontimeupdate = () => {
-      if (audio.duration) {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
         document.getElementById("progFill").style.width = `${(audio.currentTime / audio.duration) * 100}%`;
         document.getElementById("timeTxt").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
       }
@@ -879,7 +892,7 @@
         }
       }
     };
-    audio.onended = () => { if (queue.length) playFromOrderStep(1); };
+    audio.onended = () => { if (queue.length && !isSwitchingTrack) playFromOrderStep(1); };
 
     function isLiked(id) { return liked.some(x => x.id === id); }
     function toggleLike(item) {
@@ -1275,6 +1288,7 @@
       const posInOrder = playOrder.indexOf(i);
       if (posInOrder !== -1) playCursor = posInOrder; else rebuildPlayOrder(i);
       const it = queue[i]; delete it._retried; parsedLyrics = []; lastActiveLyric = -1;
+      pauseAndResetAudio();
       hasStartedPlayer = true; appShell.classList.add("has-player"); recordHistory(it);
       document.getElementById("pTitle").textContent = it.title;
       document.getElementById("pArtist").innerHTML = renderArtistLinks(it);
@@ -1284,10 +1298,13 @@
       document.getElementById("npArt").innerHTML = it.thumbnail_url ? `<img src="${escapeHtml(it.thumbnail_url)}" referrerpolicy="no-referrer" onerror="this.remove()">` : NOTE_ICON_LARGE;
       document.getElementById("npBackdrop").style.backgroundImage = it.thumbnail_url ? `url("${escapeHtml(it.thumbnail_url)}")` : "none";
       updateLikeButtons(); syncPlayingRows(); setNp(true);
+      if (npOpen && npTab === "lyrics") renderNpTab();
+      syncPlayIcons();
       if (invoke && it.id) {
         try {
           const url = await resolveStreamUrl(it.id, false);
           if (myToken !== playToken) return;
+          isSwitchingTrack = false;
           audio.src = url; audio.load(); await audio.play();
           if (rebuildUpNext) populateUpNext(it);
         } catch (e) { if (myToken === playToken) toast(`Playback error: ${e}`); }

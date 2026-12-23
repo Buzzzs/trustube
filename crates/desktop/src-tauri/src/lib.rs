@@ -4,11 +4,35 @@ pub mod innertube;
 use serde::{Deserialize, Serialize};
 #[cfg(not(target_os = "android"))]
 use std::process::Command;
+use std::sync::OnceLock;
+use std::time::Duration;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct LyricsPayload {
     pub synced: Option<String>,
     pub plain: Option<String>,
+}
+
+fn http_client(timeout_secs: u64) -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(timeout_secs))
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+fn shared_api_client() -> Result<&'static reqwest::Client, String> {
+    static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| http_client(15))
+        .as_ref()
+        .map_err(|e| e.clone())
+}
+
+#[cfg(not(target_os = "android"))]
+fn apply_clean_python_env(cmd: &mut Command) {
+    cmd.env_remove("PYTHONHOME")
+        .env_remove("PYTHONPATH")
+        .env_remove("PYTHONEXECUTABLE");
 }
 
 fn default_region(hl: &str) -> String {
@@ -111,8 +135,11 @@ fn run_ytdlp_stream(url: &str, client_arg: Option<&str>) -> Result<String, Strin
     }
     args.push(url);
 
-    let out = Command::new("yt-dlp")
-        .args(&args)
+    let mut cmd = Command::new("yt-dlp");
+    apply_clean_python_env(&mut cmd);
+    cmd.args(&args);
+
+    let out = cmd
         .output()
         .map_err(|e| format!("yt-dlp failed: {}", e))?;
 
@@ -133,10 +160,7 @@ fn run_ytdlp_stream(url: &str, client_arg: Option<&str>) -> Result<String, Strin
 
 #[cfg(target_os = "android")]
 async fn resolve_android_stream_url(video_id: &str) -> Result<String, String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(10))
-        .build()
-        .map_err(|e| e.to_string())?;
+    let client = shared_api_client()?;
 
     let clients: [(&str, &str, &str, serde_json::Value, &str); 4] = [
         (
@@ -311,7 +335,7 @@ async fn get_stream_url(video_id: String) -> Result<String, String> {
 
 #[tauri::command]
 async fn get_lyrics(title: String, artist: String) -> Result<LyricsPayload, String> {
-    let client = reqwest::Client::new();
+    let client = shared_api_client()?;
     let res = client
         .get("https://lrclib.net/api/get")
         .query(&[
@@ -371,20 +395,17 @@ async fn download_media(
 
     #[cfg(target_os = "android")]
     {
+        use std::io::Write;
         use tauri::Manager;
 
         let stream_url = resolve_android_stream_url(video_id.trim()).await?;
-        let client = reqwest::Client::builder()
-            .timeout(std::time::Duration::from_secs(60))
-            .build()
-            .map_err(|e| e.to_string())?;
-        let bytes = client
+        let client = http_client(60)?;
+        let mut resp = client
             .get(&stream_url)
             .send()
             .await
             .map_err(|e| e.to_string())?
-            .bytes()
-            .await
+            .error_for_status()
             .map_err(|e| e.to_string())?;
 
         let out_dir = app
@@ -395,7 +416,27 @@ async fn download_media(
         std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
 
         let out_path = out_dir.join(format!("{}.m4a", safe_title));
-        std::fs::write(&out_path, &bytes).map_err(|e| e.to_string())?;
+        let tmp_path = out_dir.join(format!("{}.m4a.part", safe_title));
+        let mut file = std::fs::File::create(&tmp_path).map_err(|e| e.to_string())?;
+
+        let write_res: Result<(), String> = async {
+            while let Some(chunk) = resp.chunk().await.map_err(|e| e.to_string())? {
+                file.write_all(&chunk).map_err(|e| e.to_string())?;
+            }
+            file.flush().map_err(|e| e.to_string())?;
+            Ok(())
+        }
+        .await;
+
+        if let Err(err) = write_res {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(err);
+        }
+
+        std::fs::rename(&tmp_path, &out_path).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp_path);
+            e.to_string()
+        })?;
         return Ok(out_path.to_string_lossy().to_string());
     }
 
@@ -410,19 +451,20 @@ async fn download_media(
         let url = format!("https://www.youtube.com/watch?v={}", video_id);
 
         let status = tauri::async_runtime::spawn_blocking(move || {
-            Command::new("yt-dlp")
-                .args([
-                    "-x",
-                    "--audio-format",
-                    "m4a",
-                    "--no-warnings",
-                    "--extractor-args",
-                    "youtube:player_client=android,web_music",
-                    "-o",
-                    &target,
-                    &url,
-                ])
-                .status()
+            let mut cmd = Command::new("yt-dlp");
+            apply_clean_python_env(&mut cmd);
+            cmd.args([
+                "-x",
+                "--audio-format",
+                "m4a",
+                "--no-warnings",
+                "--extractor-args",
+                "youtube:player_client=android,web_music",
+                "-o",
+                &target,
+                &url,
+            ]);
+            cmd.status()
         })
         .await
         .map_err(|e| format!("Join error: {}", e))?
