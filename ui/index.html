@@ -576,6 +576,9 @@
     };
 
     const invoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.invoke || null;
+    const convertFileSrc =
+      window.__TAURI__?.core?.convertFileSrc ||
+      ((p) => `https://asset.localhost/${encodeURIComponent(p)}`);
     const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
     const saveJSON = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
@@ -851,16 +854,42 @@
       const cur = queue[idx];
       if (!cur?.id || !invoke) return;
       const token = playToken;
+
       if (!cur._retried) {
         cur._retried = true;
         try {
           const fresh = await resolveStreamUrl(cur.id, true);
           if (token !== playToken || isSwitchingTrack) return;
-          audio.src = fresh; audio.load(); await audio.play();
+          cur._lastStreamUrl = fresh;
+          audio.src = fresh;
+          audio.load();
+          await audio.play();
           return;
         } catch (_) {}
       }
-      if (queue.length > 1 && token === playToken && !isSwitchingTrack) playFromOrderStep(1);
+
+      if (!cur._cachedFallback && cur._lastStreamUrl) {
+        cur._cachedFallback = true;
+        try {
+          toast("Caching audio fallback...");
+          const localPath = await invoke("cache_audio_stream", {
+            trackId: String(cur.id),
+            streamUrl: cur._lastStreamUrl,
+          });
+          if (token !== playToken || isSwitchingTrack) return;
+          const localSrc = convertFileSrc(localPath);
+          audio.src = localSrc;
+          audio.load();
+          await audio.play();
+          return;
+        } catch (err) {
+          if (token === playToken) toast(`Fallback error: ${err}`);
+        }
+      }
+
+      if (queue.length > 1 && token === playToken && !isSwitchingTrack) {
+        playFromOrderStep(1);
+      }
     };
 
     function syncPlayIcons() {
@@ -1287,7 +1316,11 @@
       const myToken = ++playToken; idx = i;
       const posInOrder = playOrder.indexOf(i);
       if (posInOrder !== -1) playCursor = posInOrder; else rebuildPlayOrder(i);
-      const it = queue[i]; delete it._retried; parsedLyrics = []; lastActiveLyric = -1;
+      const it = queue[i];
+      delete it._retried;
+      delete it._cachedFallback;
+      delete it._lastStreamUrl;
+      parsedLyrics = []; lastActiveLyric = -1;
       pauseAndResetAudio();
       hasStartedPlayer = true; appShell.classList.add("has-player"); recordHistory(it);
       document.getElementById("pTitle").textContent = it.title;
@@ -1304,6 +1337,7 @@
         try {
           const url = await resolveStreamUrl(it.id, false);
           if (myToken !== playToken) return;
+          it._lastStreamUrl = url;
           isSwitchingTrack = false;
           audio.src = url; audio.load(); await audio.play();
           if (rebuildUpNext) populateUpNext(it);

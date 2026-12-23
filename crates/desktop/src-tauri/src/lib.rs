@@ -2,10 +2,14 @@ pub mod explore;
 pub mod innertube;
 
 use serde::{Deserialize, Serialize};
+use std::fs::{self, File};
+use std::io::Write;
+use std::path::PathBuf;
 #[cfg(not(target_os = "android"))]
 use std::process::Command;
 use std::sync::OnceLock;
 use std::time::Duration;
+use tauri::Manager;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct LyricsPayload {
@@ -33,6 +37,32 @@ fn apply_clean_python_env(cmd: &mut Command) {
     cmd.env_remove("PYTHONHOME")
         .env_remove("PYTHONPATH")
         .env_remove("PYTHONEXECUTABLE");
+}
+
+#[cfg(target_os = "linux")]
+fn apply_webkit_workarounds() {
+    for (k, v) in [
+        ("WEBKIT_DISABLE_DMABUF_RENDERER", "1"),
+        ("WEBKIT_DISABLE_COMPOSITING_MODE", "1"),
+    ] {
+        if std::env::var_os(k).is_none() {
+            unsafe {
+                std::env::set_var(k, v);
+            }
+        }
+    }
+}
+
+fn sanitize_cache_key(input: &str) -> String {
+    let clean: String = input
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+        .collect();
+    if clean.is_empty() {
+        "track".to_string()
+    } else {
+        clean
+    }
 }
 
 fn default_region(hl: &str) -> String {
@@ -334,6 +364,71 @@ async fn get_stream_url(video_id: String) -> Result<String, String> {
 }
 
 #[tauri::command]
+async fn cache_audio_stream(
+    app: tauri::AppHandle,
+    track_id: String,
+    stream_url: String,
+) -> Result<String, String> {
+    let cache_dir: PathBuf = app
+        .path()
+        .app_cache_dir()
+        .map_err(|e| format!("cache dir error: {e}"))?
+        .join("audio_cache");
+
+    fs::create_dir_all(&cache_dir).map_err(|e| format!("mkdir error: {e}"))?;
+
+    let key = sanitize_cache_key(&track_id);
+    let final_path = cache_dir.join(format!("{key}.m4a"));
+    let part_path = cache_dir.join(format!("{key}.m4a.part"));
+
+    if final_path.exists() {
+        if let Ok(meta) = fs::metadata(&final_path) {
+            if meta.len() > 16_384 {
+                return Ok(final_path.to_string_lossy().to_string());
+            }
+        }
+    }
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(60))
+        .user_agent("Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0")
+        .build()
+        .map_err(|e| format!("http client error: {e}"))?;
+
+    let mut resp = client
+        .get(&stream_url)
+        .header("Referer", "https://music.youtube.com/")
+        .header("Origin", "https://music.youtube.com")
+        .send()
+        .await
+        .map_err(|e| format!("fetch error: {e}"))?;
+
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status()));
+    }
+
+    let mut file = File::create(&part_path).map_err(|e| format!("create part error: {e}"))?;
+    let mut total: u64 = 0;
+
+    while let Some(chunk) = resp.chunk().await.map_err(|e| format!("chunk error: {e}"))? {
+        file.write_all(&chunk)
+            .map_err(|e| format!("write error: {e}"))?;
+        total += chunk.len() as u64;
+    }
+
+    file.flush().map_err(|e| format!("flush error: {e}"))?;
+    drop(file);
+
+    if total < 16_384 {
+        let _ = fs::remove_file(&part_path);
+        return Err("stream too small or empty".to_string());
+    }
+
+    fs::rename(&part_path, &final_path).map_err(|e| format!("rename error: {e}"))?;
+    Ok(final_path.to_string_lossy().to_string())
+}
+
+#[tauri::command]
 async fn get_lyrics(title: String, artist: String) -> Result<LyricsPayload, String> {
     let client = shared_api_client()?;
     let res = client
@@ -479,6 +574,9 @@ async fn download_media(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    apply_webkit_workarounds();
+
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             search_media,
@@ -489,6 +587,7 @@ pub fn run() {
             explore::get_mood_genre_detail,
             explore::get_browse_playlist,
             get_stream_url,
+            cache_audio_stream,
             get_lyrics,
             download_media
         ])
