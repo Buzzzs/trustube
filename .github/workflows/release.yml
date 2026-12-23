@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - platform: ubuntu-24.04
-            args: --bundles appimage
+            args: --bundles deb
           - platform: windows-latest
             args: --bundles nsis
 
@@ -45,10 +45,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          configPath: crates/desktop/src-tauri/tauri.conf.json
+          projectPath: crates/desktop/src-tauri
           args: ${{ matrix.args }}
           tagName: ${{ github.ref_name }}
           releaseName: "TrusTube ${{ github.ref_name }}"
-          releaseBody: "Build otomatis untuk Linux (.AppImage) dan Windows (.exe)."
+          releaseBody: "Build otomatis untuk Linux (.deb) dan Windows (.exe)."
           releaseDraft: true
           prerelease: false
